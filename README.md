@@ -2,13 +2,15 @@
 
 Compare redshift estimates in a fixed snapshot of published Little Red Dot catalogues and see which paper reported each value.
 
+[**Try Dibble Atlas in your browser**](https://niemira137.github.io/dibble-atlas-release/). No download or sign-in required.
+
 I’m an amateur who got curious about GS_3073. I wanted to know whether the same object appeared in other catalogues, whether the measurements differed, and which paper reported each one. I built Dibble Atlas to make those questions easier to answer, and I’d like to add more catalogues and surveys as the project develops.
 
 Dibble is an offline workbench for published James Webb Space Telescope catalogues of Little Red Dots. It keeps native catalogue IDs as printed and preserves competing redshift estimates. Nothing is averaged, and no preferred redshift is assigned.
 
 This version is v0.7.2 RC10. It contains 1,207 objects, 2,439 catalogue redshifts and 126 transcribed published-paper values. The River view shows 16th–84th percentile whiskers and marks whether a compilation value matches a primary best-fit at the compilation’s printed precision.
 
-## Open it
+## Download for offline use
 
 1. On this GitHub page, choose **Code → Download ZIP**.
 2. Extract the ZIP and keep the files together in the extracted folder.
