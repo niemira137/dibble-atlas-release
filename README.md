@@ -2,7 +2,9 @@
 
 Compare redshift estimates in a fixed snapshot of published Little Red Dot catalogues and see which paper reported each value.
 
-Dibble is an offline workbench for published James Webb Space Telescope catalogues of Little Red Dots. Native catalogue IDs stay as printed. Competing redshifts stay. Nothing is averaged, and no preferred redshift is assigned. A later paper that lists an object again is marked as matching a primary best-fit only when the primary value, rounded half-up to the compilation’s printed decimal places, equals the compilation value.
+I’m an amateur who got curious about GS_3073. I wanted to know whether the same object appeared in other catalogues, whether the measurements differed, and which paper reported each one. I built Dibble Atlas to make those questions easier to answer, and I’d like to add more catalogues and surveys as the project develops.
+
+Dibble is an offline workbench for published James Webb Space Telescope catalogues of Little Red Dots. It keeps native catalogue IDs as printed and preserves competing redshift estimates. Nothing is averaged, and no preferred redshift is assigned.
 
 This version is v0.7.2 RC10. It contains 1,207 objects, 2,439 catalogue redshifts and 126 transcribed published-paper values. The River view shows 16th–84th percentile whiskers and marks whether a compilation value matches a primary best-fit at the compilation’s printed precision.
 
@@ -28,7 +30,7 @@ This version is v0.7.2 RC10. It contains 1,207 objects, 2,439 catalogue redshift
 
 Kokorev (Zenodo [10.5281/zenodo.10820724](https://doi.org/10.5281/zenodo.10820724)) is licensed CC BY 4.0. For Akins et al. 2025 (ApJ Table 1) and Kocevski et al. 2025 (ApJ Table 3), each article is published under CC BY 4.0 and the machine-readable table is supplied with that article. Perger’s article is CC BY 4.0; the compiled table (VizieR J/A+A/693/L2) is used under the CDS terms of use.
 
-Details and file hashes are in [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). A separate note, [docs/FINDINGS.md](docs/FINDINGS.md), records the numerical comparison between Perger’s values and published percentiles. Those are leads for the authors, not conclusions about intent.
+Details and file hashes are in [docs/DATA-SOURCES.md](docs/DATA-SOURCES.md). The [findings note](docs/FINDINGS.md) records where Perger’s compiled values coincide with published percentile bounds.
 
 Dibble’s own code is released under the MIT licence (see LICENSE). The catalogues and published values keep their own licences (e.g. CC BY 4.0) as listed. The authors have not endorsed this workbench.
 
