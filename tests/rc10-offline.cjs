@@ -66,7 +66,7 @@ async function main() {
     await c('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await c('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await c('Page.navigate', { url: pathToFileURL(join(root, 'index.html')).href });
-    await until(() => js('typeof OBJECTS !== "undefined" && OBJECTS.length === 1207 && typeof MEAS !== "undefined" && MEAS.length === 2565'), 'RC10 payload');
+    await until(() => js('typeof OBJECTS !== "undefined" && OBJECTS.length === 1207 && typeof MEAS !== "undefined" && MEAS.length === 2559 && RC10.measurements.length === 2565'), 'RC10 payload');
     await sleep(400);
     assert.match(await js('document.querySelector("#auditPill").textContent'), /^Data snapshot verified/);
     assert.match(await js('document.querySelector("#auditPill").textContent'), /2,439 catalogue redshifts \+ 126 published-paper values/);
@@ -160,10 +160,10 @@ async function main() {
     assert.match(hover, /Perger's compiled redshift 8\.51, citing Akins et al\. 2025/);
     assert.match(hover, /Matches the 84th percentile of Akins's quasar fit to two decimal places\./);
     assert.match(hover, /catalogue: Perger et al\. \(A&A 693, L2\), column zphot; Akins et al\. 2025, ApJ, 991, 37 \(cited in Perger et al\. as arXiv:2406\.10341; published as 2025ApJ\.\.\.991\.\.\.37A\)/);
-    assert.match(hover, /Differs from the primary's best-fit values/);
-    assert.match(await js('document.querySelector("#riverLegend").textContent'), /at the compilation's published precision/);
-    assert.match(await js('document.querySelector("#riverLegend").textContent'), /Compilation, same as the primary's best-fit values/);
-    assert.match(await js('document.querySelector("#riverLegend").textContent'), /Compilation, differs from the primary's best-fit values/);
+    assert.match(hover, /Differs from primary central estimates/);
+    assert.match(await js('document.querySelector("#riverLegend").textContent'), /at the compilation's stored precision/);
+    assert.match(await js('document.querySelector("#riverLegend").textContent'), /Compilation, matches at recorded precision/);
+    assert.match(await js('document.querySelector("#riverLegend").textContent'), /Compilation, differs at recorded precision/);
     assert.match(await js('document.querySelector("#riverLegend").textContent'), /16th–84th percentile/);
     assert.match(await js('document.querySelector("#riverLegend").textContent'), /open triangle/);
     const symbols = await js(`document.querySelector('#plotRiver').data.find(t => t.marker && t.marker.symbol).marker.symbol`);
@@ -204,7 +204,8 @@ async function main() {
     assert.equal(Number(tension.num), doors.span);
     assert.ok(doors.span > 0);
     assert.equal(doors.fields, 6);
-    assert.equal(doors.span, 672);
+    assert.equal(await js('RC10.objects.filter(o=>o.z_span>0).length'), 672);
+    assert.equal(doors.span, 670);
     await js("document.getElementById('btnOpenFeatured').click(); true");
     await sleep(300);
     const openedFeatured = await js(`(() => {
@@ -654,7 +655,7 @@ async function main() {
       return { ws: filtered().length, linCounts, linRows, linScope, overlapScope, overlapTitle, islandsScope, islandsTitle };
     })()`);
     assert.equal(rr3.ws, 0);
-    assert.ok(rr3.linCounts.length === 4 && rr3.linCounts.every(n => n === 0), 'Expected all lineage counts 0, got ' + JSON.stringify(rr3.linCounts));
+    assert.ok(rr3.linCounts.length === 5 && rr3.linCounts.every(n => n === 0), 'Expected all lineage counts 0, got ' + JSON.stringify(rr3.linCounts));
     assert.equal(rr3.linRows, 0);
     assert.match(rr3.linScope, /Active Working Set/i);
     assert.match(rr3.overlapScope, /Full census reference/i);
@@ -906,9 +907,250 @@ async function main() {
     })()`);
     assert.deepEqual(guide, { visible: true, heading: 'Present · guided story', activeSection: 'present', activeTab: 'present' });
 
+    // RC10.2. Exercise the real UI and handlers with the network offline.
+    const correction = await js(`(async () => {
+      window.dibbleClearAllFilters();
+      STATE.activeSetId = null;
+      navigateHome();
+      const el = id=>document.getElementById(id);
+      const notice = el('verificationNotice');
+      const visible = !!(notice && notice.getClientRects().length && !notice.closest('[hidden]'));
+      const homeCounts = ['disagree','lineage'].map(v=>Number(document.querySelector('#v-home [data-go="'+v+'"] .door-num').textContent));
+      const filters = ['z_disagree','indep','spec','id_review'].map(flag=>{ STATE.flag=flag; return filtered().length; });
+      STATE.flag='';
+      const searches = [];
+      for (const id of ['RUBIES-EGS-49140','55604']) {
+        el('btnFindObject').click();
+        const input=el('findObjectInput');
+        input.value=id;
+        input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+        const results = el('findObjectResults');
+        const info = results.innerText;
+        results.querySelector('button[data-review-id]').click();
+        const o=OBJECT_BY_ID.get(STATE.selectedId);
+        const landing=el('objectLanding').innerText;
+        const citation=window.dibbleBuildCitation({object:o}).sourceText;
+        window.dibbleFocusRiver(o);
+        const traces=el('plotRiver').data;
+        searches.push({info, landing, citation, z:traces.flatMap(t=>Array.from(t.x))});
+        navigateHome();
+      }
+      const disputed=MEAS.filter(m=>m.method_disputed);
+      const warnings = disputed.every(m=>{
+        const o=OBJECT_BY_ID.get(m.object_id);
+        return /disputed/i.test(dibbleRiverTip(m,o)) && /disputed/i.test(window.dibbleBuildCitation({object:o}).sourceText);
+      });
+      const o=OBJECT_BY_ID.get(disputed.find(m=>riverRow(m).under==='2023Natur.616..266L').object_id);
+      window.dibbleRenderObjectLanding(o);
+      const dossier=el('dossier').textContent;
+      const landing=el('objectLanding').innerText;
+      window.dibbleClearAllFilters();
+      STATE.activeSetId=null;
+      el('z3dDis').checked=false;
+      el('z3dSpec').checked=true;
+      el('z3dIsolate').checked=false;
+      renderZSpace();
+      const trace=el('plot3d').data[0];
+      const spec=[trace.z.length,new Set(trace.customdata).size];
+      const selection=Array.from(trace.customdata).map((id,j)=>id+'|'+trace.z[j]).sort();
+      const expected=RC10.measurements.filter(m=>m.kind==='spectroscopic' &&
+        !(REVIEW.held.has(m.object_id) && m.source!=='kocevski2025') &&
+        !(m.source==='perger2025' && (riverRow(m).under==='2023Natur.616..266L'||['121710','143133','nc5-9553','15798'].includes(riverRow(m).native)))).map(m=>m.object_id+'|'+m.z).sort();
+      el('z3dSpec').checked=false;
+      renderZSpace();
+      const all=el('plot3d').data[0].z.length;
+      return {visible,homeCounts,filters,searches,disputed:disputed.length,warnings,dossier,landing,spec,all,
+        correctSelection:JSON.stringify(expected)===JSON.stringify(selection)};
+    })()`);
+    assert.equal(correction.visible,true);
+    assert.deepEqual(correction.homeCounts,[266,3]);
+    assert.deepEqual(correction.filters,[266,3,39,350]);
+    for (const [j,r] of correction.searches.entries()) {
+      assert.match(r.info,/Association quarantined/);
+      assert.ok(r.info.includes(j?'6.98173':'6.68351'));
+      assert.ok(r.info.includes(j?'214.983026':'214.892248'));
+      assert.match(r.landing,/Association quarantined/);
+      assert.match(r.citation,/quarantined/);
+      assert.doesNotMatch(r.citation,/6\.68351|6\.98173|Wang|Perger/);
+      assert.deepEqual(r.z,[j?4.95:5.28]);
+    }
+    assert.equal(correction.disputed,17);
+    assert.equal(correction.warnings,true);
+    assert.match(correction.dossier,/Disputed measurement type/);
+    assert.match(correction.landing,/Disputed measurement type/);
+    assert.deepEqual(correction.spec,[192,116]);
+    assert.equal(correction.correctSelection,true);
+    assert.equal(correction.all,2559);
+    const storage = await js(`(async () => {
+      const get=id=>document.getElementById(id);
+      const key=get('aiKey'), box=get('aiRemember'), slot='dibble_grok_key';
+      const original=window.fetch, calls=[];
+      window.fetch=async (url,req)=>{
+        calls.push(url==='https://api.x.ai/v1/responses' && req.headers.Authorization==='Bearer fixture' &&
+          !req.body.includes('fixture') && JSON.parse(req.body).store===false);
+        return {ok:true,json:async()=>({output_text:'mock'})};
+      };
+      try {
+        if (!get('aiPanel').classList.contains('open')) get('btnAI').click();
+        const disclosure=get('aiDisclosure');
+        const shown=!!disclosure.getClientRects().length && /xAI.*key.*authentication/.test(disclosure.innerText);
+        const send=async()=>{get('aiInput').value='Explain';get('aiSend').click();await new Promise(r=>setTimeout(r,40));};
+        key.value='fixture';
+        box.checked=true;
+        await send();
+        const saved=localStorage.getItem(slot)==='fixture';
+        box.click();
+        const removed=localStorage.getItem(slot)===null && key.value==='fixture' && calls.length===1;
+        localStorage.setItem(slot,'old');
+        await send();
+        const noSave=localStorage.getItem(slot)===null;
+        box.checked=true;
+        await send();
+        get('aiForget').click();
+        const forgotten=!key.value && !box.checked && localStorage.getItem(slot)===null;
+        return {shown,saved,removed,noSave,forgotten,calls};
+      } finally { window.fetch=original;localStorage.removeItem(slot); }
+    })()`);
+    assert.deepEqual(storage,{shown:true,saved:true,removed:true,noSave:true,forgotten:true,calls:[true,true,true]});
+    console.log('PASS: 2 quarantines, 17 disputed or unverified methods, active counts, River, 3D, Find, Cite, disclosure and key deletion');
+    // Check the actual reload path, including keys already saved by RC10.
+    await js("localStorage.setItem('dibble_grok_key','previous-fixture'); true");
+    async function reloadApp() {
+      await js("window.__previousPage = true; true");
+      await c('Page.reload',{ignoreCache:true});
+      await until(async()=>{
+        try { return await js("!window.__previousPage && !!document.getElementById('aiDisclosure')"); }
+        catch { return false; } // The previous JavaScript context is being replaced.
+      },'application after reload');
+    }
+    await reloadApp();
+    assert.equal(await js("document.getElementById('aiRemember').checked && document.getElementById('aiKey').value==='previous-fixture'"),true);
+    await js("document.getElementById('aiRemember').click(); true");
+    await reloadApp();
+    assert.equal(await js("!document.getElementById('aiRemember').checked && !document.getElementById('aiKey').value && localStorage.getItem('dibble_grok_key')===null"),true);
+    console.log('PASS: previous saved key removed across reload without sending');
+    const workflows = await js(`(async () => {
+      const a=dibbleFindObjects('CEERS 13318')[0], b=dibbleFindObjects('CEERS 13135')[0];
+      const control=dibbleFindObjects('788646')[0];
+      dibbleRenderObjectLanding(control);
+      document.querySelector('#objectLanding [data-oa="tray"]').click();
+      const saved=dibbleLoadTray().some(t=>t.id===control.id);
+      dibbleTrayRemove(control.id);
+      const removed=!dibbleLoadTray().some(t=>t.id===control.id);
+      STATE.compareA=a.id;STATE.compareB=b.id;
+      STATE.section='research'; STATE.mode='insight'; STATE.view='compare';sync();
+      const compare=document.getElementById('v-compare').innerText;
+      let captured;
+      const oldURL=URL.createObjectURL, click=HTMLAnchorElement.prototype.click;
+      try {
+        URL.createObjectURL=blob=>{captured=blob;return 'blob:test';};
+        HTMLAnchorElement.prototype.click=()=>{};
+        document.getElementById('btnExport').click();
+      } finally { URL.createObjectURL=oldURL; HTMLAnchorElement.prototype.click=click; }
+      const csv=(await captured.text()).split(String.fromCharCode(10));
+      const rows=[a,b].map(o=>csv.find(line=>line.startsWith('"working","'+o.id+'",')));
+      return {saved,removed,compare,rows,size:csv.length-1};
+    })()`);
+    assert.ok(workflows.saved && workflows.removed);
+    assert.match(workflows.compare,/5\.28/);
+    assert.match(workflows.compare,/4\.95/);
+    assert.doesNotMatch(workflows.compare,/6\.68351|6\.98173|7\.48|5\.25/);
+    assert.equal(workflows.size,2559);
+    assert.match(workflows.rows[0],/"1","5\.28","5\.28","0","","kocevski2025"/);
+    assert.match(workflows.rows[1],/"1","4\.95","4\.95","0","","kocevski2025"/);
+    console.log('PASS: tray save/remove, A/B comparison and two quarantined CSV summaries');
+
+    const extra=await js(`(()=>{
+      const notes=MEAS.filter(fieldNote);
+      const c=o=>window.dibbleBuildCitation({object:o}).sourceText;
+      const bad=notes.filter(m=>{
+        const a=fieldNote(m),o=OBJECT_BY_ID.get(m.object_id);
+        return !c(o).includes(a.note)||!dibbleRiverTip(m,o).includes(a.note)||riverRow(m).native!==a.native||+a.value!==+m.z;
+      });
+      const outsideRows=MEAS.filter(outside);
+      let overlaps=0,endpoints=0;
+      for(const o of OBJECTS){
+        const ms=retainedMeasurementsFor(o), traces=[];
+        addRiverTraces(traces,ms,ms.map(()=>0),{[o.id]:o});
+        const t=traces.pop(), interval=traces[0];
+        let has=false;
+        ms.forEach((m,i)=>{
+          const r=riverRow(m);
+          if(t.x[i]!==m.z)throw Error('Point '+o.id);
+          if(outside(m)){
+            if(interval.x[0]!==+r.lo||interval.x[1]!==+r.hi||t.error_x.array[i]||t.error_x.arrayminus[i])throw Error('Interval '+o.id);
+          }else if(r.lo && (Math.abs(m.z-t.error_x.arrayminus[i]-r.lo)>1e-9||Math.abs(m.z+t.error_x.array[i]-r.hi)>1e-9))throw Error('Arms '+o.id);
+          if(r.lo)endpoints++;
+          if(ms.some((n,j)=>i!==j&&+m.z===+n.z)){
+            has=true;
+            if(!t.hovertext[i].includes('entries at this z')||ms.some((n,j)=>i!==j&&+m.z===+n.z&&t.y[i]===t.y[j]))throw Error('Overlap '+o.id);
+          }
+        });
+        if(has)overlaps++;
+      }
+      const ab=window.dibbleBuildCitation({view:'compare'}).sourceText;
+      const id=notes.find(m=>fieldNote(m).native==='UNCOVER_ID_20466').object_id;
+      STATE.selectedId=id;
+      const obj=selectionCsv('object');
+      return {notes:notes.length,bad:bad.length,outside:outsideRows.length,endpoints,overlaps,
+        possible:Object.keys(POSSIBLE_IDS).length,near:Object.values(CLOSE_PAIRS).flat().length,
+        ab:ab.includes(STATE.compareA)&&ab.includes(STATE.compareB)&&!ab.includes('6.68351'),
+        example:c(OBJECT_BY_ID.get(id)).includes('13556')&&obj.includes('13556')&&obj.split(String.fromCharCode(10)).length===1+retainedMeasurementsFor(OBJECT_BY_ID.get(id)).length,
+        sensitivity:OBJECTS.filter(o=>+spanWithoutBounds(o)>=0.5).length,
+        excluded:MEAS.filter(isBound).length};
+    })()`);
+    console.log('Integrity checks',JSON.stringify(extra));
+    assert.deepEqual(extra,{notes:29,bad:0,outside:13,endpoints:1128,overlaps:240,possible:124,near:368,ab:true,example:true,sensitivity:142,excluded:420});
+    if(process.env.DIBBLE_CSV) require('node:fs').writeFileSync(process.env.DIBBLE_CSV,await js("selectionCsv('working')"));
+    const scopeCheck=await js(`(()=>{
+      const o=dibbleFindObjects('13556')[0];
+      const old=STATE.selectedId;
+      STATE.selectedId=null;
+      dibbleTrayAdd(o.id,'Review','Keep test note');dibbleTrayAdd(o.id,'Interesting','');
+      const saved=dibbleLoadTray().find(t=>t.id===o.id);
+      const tray=selectionCsv('tray').includes(o.id)&&dibbleBuildCitation({view:'tray'}).sourceText.includes(o.id);
+      dibbleTrayRemove(o.id);
+      STATE.zMin='8.5019';STATE.zMax='8.5021';
+      const test=selectionCsv('working').split(String.fromCharCode(10)).filter(line=>line.startsWith('"working","'+o.id+'",'));
+      STATE.zMin=STATE.zMax='';STATE.selectedId=old;
+      const pairs=PAIRS.kokorev_vs_perger.map(r=>pairAgreement({...r,z_gal:r.z_a,z_qso:r.z_b},'kokorev_vs_perger'));
+      return [saved.note,tray,test.length,test.every(r=>r.includes('"5.17","8.502","3.332"')),dibbleFindObjects('-').length,dibbleFindObjects('2025ApJ...991...37A').length,pairs.filter(v=>v.startsWith('Rounded')).length];
+    })()`);
+    console.log('Selection checks',scopeCheck);
+    assert.deepEqual(scopeCheck,['Keep test note',true,4,true,0,434,199]);
+    const plots=await js(`(async()=>{
+      const m=MEAS.find(outside), o=OBJECT_BY_ID.get(m.object_id);
+      STATE.view='river';STATE.section='redshift';STATE.mode='lab';STATE.selectedId=o.id;sync();
+      dibbleFocusRiver(o);
+      await new Promise(r=>setTimeout(r,220));
+      const gd=document.getElementById('plotRiver'),line=gd.data.find(t=>t.name==='Published P16–P84');
+      const cap=line && line.x[0]===+riverRow(m).lo&&line.x[1]===+riverRow(m).hi&&gd.querySelectorAll('path.point').length>=3;
+      const gs=dibbleFindObjects('GS_3073')[0];STATE.selectedId=gs.id;dibbleFocusRiver(gs);
+      await new Promise(r=>setTimeout(r,220));
+      const dots=Array.from(gd.querySelectorAll('path.point')).map(e=>e.getAttribute('transform'));
+      return [cap,dots.length,new Set(dots).size];
+    })()`);
+    console.log('Rendered interval and GS_3073',plots);
+    assert.deepEqual(plots,[true,2,2]);
+    const buttons=await js(`(async()=>{
+      const visible=e=>!!e&&e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0;
+      const main=visible(document.getElementById('activeCSV'));
+      const obj=dibbleFindObjects('20466').find(o=>o.id==='obj_06a7fe268faeb3');
+      dibbleRenderObjectLanding(obj);
+      const button=document.querySelector('#objectLanding [data-oa="csv"]');
+      const single=visible(button);
+      dibbleTrayAdd(obj.id);
+      STATE.section='research';STATE.mode='insight';STATE.view='tray';sync();
+      await new Promise(r=>setTimeout(r,120));
+      const tray=visible(document.getElementById('trayCSV'));
+      dibbleTrayRemove(obj.id);
+      return [main,single,tray];
+    })()`);
+    console.log('CSV controls',buttons);
+    assert.deepEqual(buttons,[true,true,true]);
     assert.deepEqual(network, [], 'Unexpected HTTP(S) requests: ' + network.join(', '));
     assert.deepEqual(exceptions, [], 'Unexpected browser exceptions: ' + exceptions.join(' | '));
-    console.log('PASS: RC10 offline, ' + rooms.length + ' nav rooms, 420 quasar-fit 84th hovers, 788646 River, 5 review fixes, same-view Back regression, AI default opt-out, 7 release-readiness checks; ' + exceptions.length + ' browser errors, ' + network.length + ' HTTP(S) requests');
+    console.log('PASS: RC10.2 offline, ' + rooms.length + ' nav rooms, 420 quasar-fit 84th hovers, 788646 River, 5 review fixes, same-view Back regression, AI default opt-out, 7 release-readiness checks; ' + exceptions.length + ' browser errors, ' + network.length + ' HTTP(S) requests');
   } finally {
     if (ws) ws.close();
     if (child.exitCode === null) {

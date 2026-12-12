@@ -205,7 +205,7 @@
     const paper = published ? (published.display || "Published: Übler et al. 2023") : "Übler et al. 2023, A&A, 677, A145";
     const bits = ["GS_3073. " + paper + "."];
     if (published) bits.push("Published spectroscopic redshift " + (published.z_text || published.z) + ".");
-    if (perger) bits.push("Perger lists " + perger.z + " (" + perger.label + ").");
+    if (perger) bits.push("Perger lists " + perger.z + " (" + perger.label + "). The two listings cite the same paper. Independent confirmation is unverified.");
     return '<section id="featuredObject" style="margin:0 0 16px;padding:12px 14px;border:1px solid #e7e5e4;border-left:3px solid #0f766e;border-radius:12px;background:#fff">' +
       '<h2 style="margin:0 0 6px;font-size:18px">GS_3073</h2>' +
       '<p style="margin:0 0 8px;line-height:1.45">' + bits.join(" ") + "</p>" +
@@ -284,7 +284,7 @@
       }
     });
     return '<div class="view-body credits-page" style="overflow:auto;padding:16px 22px;max-width:none;width:100%;box-sizing:border-box"><h1>Credits</h1>' +
-      "<p>Dibble points. The original source provides. The researcher verifies. Dibble’s own code is released under the MIT licence (see LICENSE). The catalogues and published values keep their own licences (e.g. CC BY 4.0) as listed. Checked against Crossref on 9 Dec 2026. The longer note is <a href=\"docs/DATA-SOURCES.md\">docs/DATA-SOURCES.md</a>.</p>" +
+      "<p>Dibble points. The original source provides. The researcher verifies. Dibble’s own code is released under the MIT licence (see LICENSE). The catalogues and published values keep their own licences (e.g. CC BY 4.0) as listed. Article terms alone do not establish dataset redistribution rights. Dataset and transcription permissions remain under review. The longer note is <a href=\"docs/DATA-SOURCES.md\">docs/DATA-SOURCES.md</a>.</p>" +
       "<p>For 420 objects where Perger cites Akins et al. (arXiv:2406.10341, since published as Akins et al. 2025, ApJ, 991, 37), the Perger zphot corresponds to the 84th percentile of Akins's quasar-fit redshift (B_zQSO / z_qso_u68), to two decimals.</p>" +
       '<div class="credits-columns"><div>' + catalogue.join("") + '</div><div>' + published.join("") + "</div></div></div>";
   }
@@ -333,13 +333,49 @@
     if (model) model.replaceWith(input);
     if (head) head.innerHTML = 'Ask Grok <span style="font-weight:400;color:var(--dim);font-size:11px">This is the one feature that goes online.</span>';
     const intro = document.querySelector("#aiBody .ai-msg");
-    if (intro) intro.textContent = "Ask Grok is the one feature that goes online. Nothing is sent until you press Send. Paste your own xAI key. It stays in this browser. The model id defaults to grok-4.7.";
-    if (warn) warn.textContent = "Nothing is sent until you press Send. The key stays in this browser only. The call is POST https://api.x.ai/v1/responses with store:false. Model grok-4.7 is the current id from the xAI docs (9 Dec 2026).";
+    if (intro) intro.textContent = "Ask Grok is optional. Nothing is sent until you press Send. Paste your own xAI key in AI Settings.";
+    const disclosure = document.createElement("div");
+    disclosure.className = "ai-ctx";
+    disclosure.id = "aiDisclosure";
+    disclosure.textContent = "Send gives xAI your API key for authentication, your prompt and the current view. The selected object label is included only if you opt in.";
+    document.getElementById("aiCtx").after(disclosure);
+    if (warn) warn.textContent = "Send uses https://api.x.ai/v1/responses with store:false. Remember saves your key in localStorage on Send. Untick to remove the saved copy immediately. Forget key also clears the box.";
     const keyEl = document.getElementById("aiKey");
-    const saved = localStorage.getItem("dibble_grok_key");
-    if (saved && keyEl) { keyEl.value = saved; const box = document.getElementById("aiRemember"); if (box) box.checked = true; }
+    const remember = document.getElementById("aiRemember");
+    const storageKey = "dibble_grok_key";
+    const status = document.createElement("div");
+    status.setAttribute("role", "status");
+    remember.closest(".row").after(status);
+    function persist(key) {
+      try {
+        if (key) localStorage.setItem(storageKey, key);
+        else localStorage.removeItem(storageKey);
+        status.textContent = "";
+      } catch (e) {
+        remember.checked = false;
+        status.textContent = key
+          ? "Cannot save the key. Check browser storage for any earlier copy."
+          : "Cannot confirm key removal. Clear site storage in the browser.";
+      }
+    }
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) { keyEl.value = saved; remember.checked = true; }
+    } catch (e) {
+      status.textContent = "Cannot read saved keys in this browser.";
+    }
+    remember.addEventListener("change", () => {
+      if (!remember.checked) persist("");
+    });
+    window.addEventListener("storage", (event) => {
+      if ((event.key === storageKey || event.key === null) && !event.newValue) remember.checked = false;
+    });
     const forget = document.getElementById("aiForget");
-    if (forget) forget.onclick = () => { localStorage.removeItem("dibble_grok_key"); if (keyEl) keyEl.value = ""; };
+    if (forget) forget.onclick = () => {
+      remember.checked = false;
+      keyEl.value = "";
+      persist("");
+    };
     const fresh = send.cloneNode(true);
     fresh.dataset.grokWired = "1";
     send.replaceWith(fresh);
@@ -348,7 +384,7 @@
       const modelId = document.getElementById("aiModel").value.trim() || PROVIDERS.grok.model;
       const text = document.getElementById("aiInput").value.trim();
       if (!text) return;
-      if (document.getElementById("aiRemember").checked) localStorage.setItem("dibble_grok_key", key);
+      persist(remember.checked ? key : "");
       document.getElementById("aiInput").value = "";
       const body = document.getElementById("aiBody");
       const user = document.createElement("div");
@@ -461,10 +497,10 @@
     host.insertAdjacentElement("afterend", note);
   }
   function installLegends() {
-    chartKey(document.getElementById("plotField"), "Colour: teal spectroscopic support, amber photometric primary, purple literature-only. Larger dot: spectroscopic support. Red outline: estimates disagree or identity review.");
+    chartKey(document.getElementById("plotField"), "Colour: teal spectroscopic support, amber photometric primary, purple literature-only. Larger dot: spectroscopic support. Red outline: historical z flag or identity review.");
     chartKey(document.getElementById("plotPostage"), "Each amber dot is one object in this census.");
-    chartKey(document.getElementById("plotTension"), "Grey bar: display span from the lowest to the highest retained redshift. Amber dot: one retained redshift.");
-    chartKey(document.getElementById("plot3d"), "Teal: spectroscopic redshift. Amber: photometric primary. Purple: literature-only. Pale grey: other objects while one sightline is isolated. Amber line: the selected sightline.");
+    chartKey(document.getElementById("plotTension"), "Grey bar: display span from the lowest to the highest retained redshift. Coincident entries share a dot. Hover for sources.");
+    chartKey(document.getElementById("plot3d"), "Teal: reported spectroscopy. Disputed types retain their evidence-class colour. Amber: photometric primary. Purple: literature-only. Pale grey: other objects while one sightline is isolated. Amber line: the selected sightline.");
     chartKey(document.getElementById("plotIslands"), "Amber dot: one object. Blue diamond: a field centre.");
     const sky = document.getElementById("plotSky");
     if (sky && window.Plotly && sky.data && sky.data.length === 1 && typeof skyDisplayX === "function") {

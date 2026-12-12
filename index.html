@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Dibble Atlas v0.7.2 RC10 — Friendly Research Instrument</title>
+<title>Dibble Atlas v0.7.2 RC10.2 — Friendly Research Instrument</title>
 <script>/**
 * plotly.js v2.35.2
 * Copyright 2012-2024, Plotly, Inc.
@@ -894,7 +894,7 @@ a.ads-link-action { color: #0f766e; text-decoration: underline; text-underline-o
 
 <div class="app" id="app">
   <div class="topbar">
-    <div class="brand">Dibble Atlas <span>v0.7.2 RC10</span></div>
+    <div class="brand">Dibble Atlas <span>v0.7.2 RC10.2</span></div>
     <span class="pill ok" id="auditPill">Data snapshot…</span>
     <span class="pill" id="runPill">…</span>
     <div class="view-controls">
@@ -949,10 +949,10 @@ a.ads-link-action { color: #0f766e; text-decoration: underline; text-underline-o
         <label>Source<select id="fSrc"><option value="">All</option></select></label>
         <label>Flags<select id="fFlag">
           <option value="">None</option>
-          <option value="z_disagree">z disagreement</option>
+          <option value="z_disagree">historical z flag</option>
           <option value="id_review">identity review</option>
           <option value="spec">spectroscopic</option>
-          <option value="indep">independent recurrence</option>
+          <option value="indep">historical recurrence (unverified)</option>
           <option value="native_mismatch">native-ID mismatch</option>
           <option value="distinct_alias">distinct alias mismatch</option>
           <option value="akins_gq">Akins |gal−qso|≥0.5</option>
@@ -1023,17 +1023,17 @@ a.ads-link-action { color: #0f766e; text-decoration: underline; text-underline-o
 
         <div id="v-islands"><div class="view-body"><div class="view-header" id="explain-islands"></div><div class="plot-host" id="plotIslands"></div></div></div>
         <div id="v-river"><div class="view-body"><div class="view-header" id="explain-river"></div>
-          <div id="riverLegend" style="font-size:11px;color:var(--muted);line-height:1.35;padding:0 2px 4px">Filled circles are primary measurements. An open diamond is the same as a primary's best-fit value (at the compilation's published precision). An open square differs from the primary's best-fit values (at the compilation's published precision). An open triangle is a compilation row with no paired primary value. A pale whisker is the published 16th–84th percentile where the table prints one. A grey line joins the lowest and highest retained redshift for one object. <span style="white-space:nowrap">◇ Compilation, same as the primary's best-fit values</span> · <span style="white-space:nowrap">□ Compilation, differs from the primary's best-fit values</span> · <span style="white-space:nowrap">△ Compilation, no paired primary value</span></div>
+          <div id="riverLegend" style="font-size:11px;color:var(--muted);line-height:1.35;padding:0 2px 4px">Circles include catalogue and paper entries. Vertical offsets separate equal values. Akins-linked compilation values match quasar P84. An open diamond matches a primary central estimate (at the compilation's stored precision). An open square differs from primary central estimates (at the compilation's stored precision). An open triangle is a compilation row with no paired primary value. A pale whisker is the published 16th–84th percentile where the table prints one. A grey line joins the lowest and highest retained redshift for one object. <span style="white-space:nowrap">◇ Compilation, matches at recorded precision</span> · <span style="white-space:nowrap">□ Compilation, differs at recorded precision</span> · <span style="white-space:nowrap">△ Compilation, no paired primary value</span></div>
                     <div class="view-header" style="display:flex;gap:8px;font-size:11px">
-            <label>Facet <select id="riverFacet"><option value="span">Largest span</option><option value="disagree">Disagreement only</option></select></label>
+            <label>Facet <select id="riverFacet"><option value="span">Largest span</option><option value="disagree">Historical flags only</option></select></label>
             <label>Max <select id="riverMax"><option>20</option><option selected>25</option><option>40</option><option>80</option><option>120</option></select></label>
           </div>
           <div class="plot-host" id="plotRiver"></div>
         </div></div>
         <div id="v-zspace"><div class="view-body"><div class="view-header" id="explain-zspace"></div>
           <div class="view-header" style="display:flex;gap:8px;font-size:11px">
-            <label><input type="checkbox" id="z3dSpec"/> spec only</label>
-            <label><input type="checkbox" id="z3dDis"/> z-disagreement only</label>
+            <label><input type="checkbox" id="z3dSpec"/> reported spec (17 excluded)</label>
+            <label><input type="checkbox" id="z3dDis"/> historical flags only</label>
             <label><input type="checkbox" id="z3dIsolate" checked/> isolate selected sightline</label>
           </div>
           <div class="plot-host" id="plot3d"></div>
@@ -1087,10 +1087,10 @@ a.ads-link-action { color: #0f766e; text-decoration: underline; text-underline-o
     <label>Source</label><select id="fdSrc"><option value="">All</option></select>
     <label>Structural flag</label><select id="fdFlag">
       <option value="">None</option>
-      <option value="z_disagree">z disagreement</option>
+      <option value="z_disagree">historical z flag</option>
       <option value="id_review">identity review</option>
       <option value="spec">spectroscopic</option>
-      <option value="indep">independent recurrence</option>
+      <option value="indep">historical recurrence (unverified)</option>
       <option value="native_mismatch">native-ID mismatch</option>
     </select>
     <label>Redshift (at least one retained published estimate)</label>
@@ -1378,10 +1378,1673 @@ a.ads-link-action { color: #0f766e; text-decoration: underline; text-underline-o
 })();
 
 
-const P = JSON.parse(document.getElementById('PAYLOAD').textContent);
+// RC10.2. Keep the source snapshot intact. Build the working data once, before
+// any view creates an index. Never use redshift proximity to choose a counterpart.
+const RC10 = JSON.parse(document.getElementById('PAYLOAD').textContent);
+const FIELD_NOTES = {
+ "obj_06a7fe268faeb3": {
+  "native": "UNCOVER_ID_20466",
+  "column": "zphot",
+  "value": "5.17",
+  "ref": "2023ApJ...957L...7K",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 13556 zphot 5.17 offset 0.0095 arcsec"
+ },
+ "obj_e0dc5d6f3d74ed": {
+  "native": "11184",
+  "column": "zphot",
+  "value": "7.24",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 41179 at 0.0095 arcsec, z_phot 7.24225. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_23efade17c1b1a": {
+  "native": "13050",
+  "column": "zphot",
+  "value": "7.13",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 71321 at 0.0176 arcsec, z_phot 7.12932. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_644b709dfc3269": {
+  "native": "14924",
+  "column": "zphot",
+  "value": "8.87",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...969L..13W",
+  "status": "table supported",
+  "evidence": "Wang 2024 Table 1 citing Labbé 2023 ID RUBIES-EGS-966323 zphot 8.87 offset 0.0064 arcsec"
+ },
+ "obj_2efec630870ad4": {
+  "native": "25666",
+  "column": "zphot",
+  "value": "7.9",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 70681 at 0.0004 arcsec, z_phot 7.90081. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_df09312d62dcb5": {
+  "native": "2859",
+  "column": "zphot",
+  "value": "8.01",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 40589 at 0.0158 arcsec, z_phot 8.00671. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_76fda6051225dc": {
+  "native": "28984",
+  "column": "zphot",
+  "value": "7.6",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...963..128B",
+  "status": "table supported",
+  "evidence": "Barro 2024 Table 1 ID nc1-2441 zphot 7.6 offset 0.0224 arcsec"
+ },
+ "obj_89882ee3b27a28": {
+  "native": "35300",
+  "column": "zphot",
+  "value": "8.9",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 72956 at 0.0080 arcsec, z_phot 8.90418. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_423da9135be06b": {
+  "native": "37888",
+  "column": "zphot",
+  "value": "5.66",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 73890 at 0.0245 arcsec, z_phot 5.66032. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_19d5e7473514f6": {
+  "native": "38094",
+  "column": "zphot",
+  "value": "7.15",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 55490 at 0.0183 arcsec, z_phot 7.14933. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_d7d82930be509c": {
+  "native": "7274",
+  "column": "zphot",
+  "value": "7.84",
+  "ref": "2023Natur.616..266L",
+  "note": "2024ApJ...968...38K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: kokorev: 59162 at 0.0034 arcsec, z_phot 7.84113. No new link. FITS rounds to listed value at two decimals."
+ },
+ "obj_cd7aa722e37aab": {
+  "native": "15798",
+  "column": "zspec",
+  "value": "6.44",
+  "ref": "2023arXiv230607320L",
+  "note": "2024arXiv240419010A",
+  "status": "unverified",
+  "evidence": "Labbé Table 2 lists 6.44 photometrically. Separate spectrum unverified."
+ },
+ "obj_17b667219e2182": {
+  "native": "nc5-9553",
+  "column": "zspec",
+  "value": "4.955",
+  "ref": "2024ApJ...963..128B",
+  "note": "2024arXiv240403576K",
+  "status": "unverified",
+  "evidence": "Nearby candidate only: Kocevski: CEERS 14949 at 0.0072 arcsec, z_spec 5.68. No new link."
+ },
+ "obj_efd62a7442e474": {
+  "native": "10686",
+  "column": "zphot",
+  "value": "4.98",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 6430 zphot 4.98 offset 0.0031 arcsec"
+ },
+ "obj_84a5dfaa2a5c7f": {
+  "native": "13123",
+  "column": "zphot",
+  "value": "6.8",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 8296 zphot 6.80 offset 0.0036 arcsec"
+ },
+ "obj_154f64ee897efb": {
+  "native": "13821",
+  "column": "zphot",
+  "value": "6.44",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 8798 zphot 6.44 offset 0.0072 arcsec"
+ },
+ "obj_fe2f780d06f37d": {
+  "native": "15383",
+  "column": "zphot",
+  "value": "6.79",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 9992 zphot 6.79 offset 0.0095 arcsec"
+ },
+ "obj_3cff5ef0619553": {
+  "native": "2008",
+  "column": "zphot",
+  "value": "5.5",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 571 zphot 5.50 offset 0.0144 arcsec"
+ },
+ "obj_24dae73e024be6": {
+  "native": "23608",
+  "column": "zphot",
+  "value": "5.78",
+  "ref": "2024ApJ...964...39G",
+  "note": "2024ApJS..270....7W",
+  "status": "unverified",
+  "evidence": "No matching primary photometric row verified. Greene spectroscopy cannot establish this attribution."
+ },
+ "obj_4bc28b926aa027": {
+  "native": "28876",
+  "column": "zphot",
+  "value": "5.52",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 20080 zphot 5.52 offset 0.0078 arcsec"
+ },
+ "obj_9e8aee7604a1fd": {
+  "native": "35488",
+  "column": "zphot",
+  "value": "6.26",
+  "ref": "2024ApJ...964...39G",
+  "note": "2024ApJS..270....7W",
+  "status": "unverified",
+  "evidence": "No matching primary photometric row verified. Greene spectroscopy cannot establish this attribution."
+ },
+ "obj_f163395f29b77f": {
+  "native": "38108",
+  "column": "zphot",
+  "value": "4.95",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 28343 zphot 4.95 offset 0.0031 arcsec"
+ },
+ "obj_81e7d8ee842477": {
+  "native": "41225",
+  "column": "zphot",
+  "value": "6.74",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 30782 zphot 6.74 offset 0.0143 arcsec"
+ },
+ "obj_c41bf4db198332": {
+  "native": "4286",
+  "column": "zphot",
+  "value": "6.01",
+  "ref": "2024ApJ...964...39G",
+  "note": "2023arXiv230607320L",
+  "status": "table supported",
+  "evidence": "Labbé 2025 Table 2 (2025ApJ...978...92L) ID 1967 zphot 6.01 offset 0.0062 arcsec"
+ },
+ "obj_2b63da74aaa176": {
+  "native": "45924",
+  "column": "zphot",
+  "value": "4.65",
+  "ref": "2024ApJ...964...39G",
+  "note": "2024ApJS..270....7W",
+  "status": "unverified",
+  "evidence": "No matching primary photometric row verified. Greene spectroscopy cannot establish this attribution."
+ },
+ "obj_e0e63b3310f3c2": {
+  "native": "121710",
+  "column": "zspec",
+  "value": "7.1",
+  "ref": "2024ApJ...968...34W",
+  "note": "2024ApJ...968....4P",
+  "status": "unverified",
+  "evidence": "Pérez-González 2024 Fig. 2 ID 121710 z 7.1. Transcription labels photometric. Method disputed."
+ },
+ "obj_b7c43d3132b988": {
+  "native": "143133",
+  "column": "zspec",
+  "value": "6.3",
+  "ref": "2024ApJ...968...34W",
+  "note": "2024ApJ...968....4P",
+  "status": "unverified",
+  "evidence": "Pérez-González 2024 Fig. 2 ID 143133 z 6.3. Transcription labels photometric. Method disputed."
+ },
+ "obj_d59ea2b9b4e457": {
+  "native": "203749",
+  "column": "zspec",
+  "value": "4.115",
+  "ref": "2024ApJ...968...34W",
+  "note": "2024ApJ...968....4P",
+  "status": "figure supported",
+  "evidence": "Pérez-González 2024 Fig. 2 ID 203749 z 4.1153. Numerical agreement at listed precision. Observation independence unverified."
+ },
+ "obj_34d1fc92e8fe88": {
+  "native": "204851",
+  "column": "zspec",
+  "value": "5.48",
+  "ref": "2024ApJ...968...34W",
+  "note": "2024ApJ...968....4P",
+  "status": "figure supported",
+  "evidence": "Pérez-González 2024 Fig. 2 ID 204851 z 5.4800. Numerical agreement at listed precision. Text also gives 5.4790. Preserve both reports."
+ },
+ "obj_d5e20b7bf4529a": {
+  "native": "RUBIES-EGS-49140",
+  "column": "zphot",
+  "value": "5.25",
+  "ref": "2024ApJ...969L..13W",
+  "note": "2024ApJ...968...38K",
+  "status": "quarantined",
+  "evidence": "Nearby candidate only: kokorev: 41913 at 0.0083 arcsec, z_phot 5.246. No new link. FITS rounds to listed value at two decimals."
+ }
+};
+const POSSIBLE_IDS = {
+ "obj_0006b6c1fd1c97": "obj_f48094d15dddd5",
+ "obj_f48094d15dddd5": "obj_0006b6c1fd1c97",
+ "obj_0125b86e8c43d2": "obj_d89962b2d27aff",
+ "obj_d89962b2d27aff": "obj_0125b86e8c43d2",
+ "obj_072e6d7ee96e32": "obj_c27f66fa55b1ba",
+ "obj_c27f66fa55b1ba": "obj_072e6d7ee96e32",
+ "obj_08f68e32ca6aa6": "obj_9ebf11e9d80fce",
+ "obj_9ebf11e9d80fce": "obj_08f68e32ca6aa6",
+ "obj_0f8eff42bdeb98": "obj_e1a538a665c895",
+ "obj_e1a538a665c895": "obj_0f8eff42bdeb98",
+ "obj_2279c665d3bdd5": "obj_15e77d1f624d97",
+ "obj_15e77d1f624d97": "obj_2279c665d3bdd5",
+ "obj_22fad922bae03d": "obj_06f40dc66cff43",
+ "obj_06f40dc66cff43": "obj_22fad922bae03d",
+ "obj_24cb8bc1bd178f": "obj_99d217baf9222f",
+ "obj_99d217baf9222f": "obj_24cb8bc1bd178f",
+ "obj_27d086e7c6e84a": "obj_21d748c0c9d496",
+ "obj_21d748c0c9d496": "obj_27d086e7c6e84a",
+ "obj_27e576c5d8c441": "obj_ea3d061a374ccb",
+ "obj_ea3d061a374ccb": "obj_27e576c5d8c441",
+ "obj_28452221404430": "obj_e25cca558f8b8d",
+ "obj_e25cca558f8b8d": "obj_28452221404430",
+ "obj_33478a66e78718": "obj_4976aa0cec68bb",
+ "obj_4976aa0cec68bb": "obj_33478a66e78718",
+ "obj_37922bb3f6284f": "obj_27161b6eac55e0",
+ "obj_27161b6eac55e0": "obj_37922bb3f6284f",
+ "obj_379e261136b184": "obj_90b77f6cbf8101",
+ "obj_90b77f6cbf8101": "obj_379e261136b184",
+ "obj_39dda5a3968f58": "obj_0b3c6b30a9acc9",
+ "obj_0b3c6b30a9acc9": "obj_39dda5a3968f58",
+ "obj_3c36929a28dc8e": "obj_02cf2e903b1c8a",
+ "obj_02cf2e903b1c8a": "obj_3c36929a28dc8e",
+ "obj_401967b340e0f8": "obj_284cdce821ce48",
+ "obj_284cdce821ce48": "obj_401967b340e0f8",
+ "obj_460f555cac5b51": "obj_89cb4632971e94",
+ "obj_89cb4632971e94": "obj_460f555cac5b51",
+ "obj_46ebcbebf1f4b7": "obj_bbac1452cd9946",
+ "obj_bbac1452cd9946": "obj_46ebcbebf1f4b7",
+ "obj_49b6532d27eb60": "obj_8e0155f2eecdc8",
+ "obj_8e0155f2eecdc8": "obj_49b6532d27eb60",
+ "obj_4d12f17ba5a9d0": "obj_a31f0f34e36250",
+ "obj_a31f0f34e36250": "obj_4d12f17ba5a9d0",
+ "obj_4d756819c5acf9": "obj_718d6fc7c8dba6",
+ "obj_718d6fc7c8dba6": "obj_4d756819c5acf9",
+ "obj_508db86ebdde81": "obj_06e3e3d460e59b",
+ "obj_06e3e3d460e59b": "obj_508db86ebdde81",
+ "obj_51d973669373d0": "obj_45d45987709398",
+ "obj_45d45987709398": "obj_51d973669373d0",
+ "obj_52293af34a6dcc": "obj_9ad66b9ae9e381",
+ "obj_9ad66b9ae9e381": "obj_52293af34a6dcc",
+ "obj_683b8f23595038": "obj_734c92afe80f4d",
+ "obj_734c92afe80f4d": "obj_683b8f23595038",
+ "obj_6d756ab668d277": "obj_539a3c24d11606",
+ "obj_539a3c24d11606": "obj_6d756ab668d277",
+ "obj_7409ee5a140c07": "obj_1d1ca648d28f08",
+ "obj_1d1ca648d28f08": "obj_7409ee5a140c07",
+ "obj_76c1f141bec32a": "obj_56a770c18905c2",
+ "obj_56a770c18905c2": "obj_76c1f141bec32a",
+ "obj_79211af7b5fe7d": "obj_b7e7779aeb316f",
+ "obj_b7e7779aeb316f": "obj_79211af7b5fe7d",
+ "obj_7d419eba894413": "obj_964971cbb569cc",
+ "obj_964971cbb569cc": "obj_7d419eba894413",
+ "obj_84824baa169b6f": "obj_3533e5ed280a47",
+ "obj_3533e5ed280a47": "obj_84824baa169b6f",
+ "obj_8bb7124d003822": "obj_e3c7ca6312a5dc",
+ "obj_e3c7ca6312a5dc": "obj_8bb7124d003822",
+ "obj_8fb419617b7547": "obj_6af0845e6cabdb",
+ "obj_6af0845e6cabdb": "obj_8fb419617b7547",
+ "obj_95c9359325fa2e": "obj_46fbf896754877",
+ "obj_46fbf896754877": "obj_95c9359325fa2e",
+ "obj_966f80c2382203": "obj_6ddebdcf7d899e",
+ "obj_6ddebdcf7d899e": "obj_966f80c2382203",
+ "obj_972757f70a59db": "obj_f890fa785135fa",
+ "obj_f890fa785135fa": "obj_972757f70a59db",
+ "obj_974d1b21b51676": "obj_14e52f15ca635d",
+ "obj_14e52f15ca635d": "obj_974d1b21b51676",
+ "obj_97a4383f058f9f": "obj_2a319cde77aff4",
+ "obj_2a319cde77aff4": "obj_97a4383f058f9f",
+ "obj_9bbaede5e52e39": "obj_d3150c6adb3b77",
+ "obj_d3150c6adb3b77": "obj_9bbaede5e52e39",
+ "obj_9ca2e700a2d46e": "obj_3fdc4cb0883a97",
+ "obj_3fdc4cb0883a97": "obj_9ca2e700a2d46e",
+ "obj_9ce1a9bb42d5f4": "obj_32b748942f38db",
+ "obj_32b748942f38db": "obj_9ce1a9bb42d5f4",
+ "obj_a4c053a426a27b": "obj_84d609d1af0fcb",
+ "obj_84d609d1af0fcb": "obj_a4c053a426a27b",
+ "obj_ac5533e3200de6": "obj_d47f1d8ebedf81",
+ "obj_d47f1d8ebedf81": "obj_ac5533e3200de6",
+ "obj_ac9a8caefe52fc": "obj_9565a7abfbd8dc",
+ "obj_9565a7abfbd8dc": "obj_ac9a8caefe52fc",
+ "obj_b0fba4e75114c5": "obj_d72fd146713053",
+ "obj_d72fd146713053": "obj_b0fba4e75114c5",
+ "obj_b39a9b0fddd746": "obj_8e63b07785ce3c",
+ "obj_8e63b07785ce3c": "obj_b39a9b0fddd746",
+ "obj_bd5ae1f71a1f31": "obj_59fce8ca722570",
+ "obj_59fce8ca722570": "obj_bd5ae1f71a1f31",
+ "obj_c2a3cfb3478f7f": "obj_caeb71e028d677",
+ "obj_caeb71e028d677": "obj_c2a3cfb3478f7f",
+ "obj_c51769e2f0f43c": "obj_cc7df73509aed7",
+ "obj_cc7df73509aed7": "obj_c51769e2f0f43c",
+ "obj_ddab485e4c7c90": "obj_f699ace991a7d0",
+ "obj_f699ace991a7d0": "obj_ddab485e4c7c90",
+ "obj_e07e9e1e65f5d2": "obj_adc2ade120a20e",
+ "obj_adc2ade120a20e": "obj_e07e9e1e65f5d2",
+ "obj_e1d7aaafd83bf9": "obj_9264ab9e9d30c4",
+ "obj_9264ab9e9d30c4": "obj_e1d7aaafd83bf9",
+ "obj_e94cbe2a859c29": "obj_bd9f4de4e2b4c4",
+ "obj_bd9f4de4e2b4c4": "obj_e94cbe2a859c29",
+ "obj_ebeda6325fd598": "obj_a722bc1e9e8584",
+ "obj_a722bc1e9e8584": "obj_ebeda6325fd598",
+ "obj_f2a5d0c1fa68da": "obj_9232406c591a9c",
+ "obj_9232406c591a9c": "obj_f2a5d0c1fa68da",
+ "obj_f6e92784b25794": "obj_81f445fa4ec4cf",
+ "obj_81f445fa4ec4cf": "obj_f6e92784b25794",
+ "obj_f8fb9391039828": "obj_a5e275afdaecce",
+ "obj_a5e275afdaecce": "obj_f8fb9391039828",
+ "obj_f91db4e1a7a931": "obj_e2421c9dd852ba",
+ "obj_e2421c9dd852ba": "obj_f91db4e1a7a931",
+ "obj_fcd6f95733e246": "obj_e233017d12d469",
+ "obj_e233017d12d469": "obj_fcd6f95733e246",
+ "obj_fce743c819caba": "obj_4fa7d36e8fde74",
+ "obj_4fa7d36e8fde74": "obj_fce743c819caba",
+ "obj_ff4503852b76e5": "obj_d17082dc9623c6",
+ "obj_d17082dc9623c6": "obj_ff4503852b76e5"
+};
+const CLOSE_PAIRS = {
+ "obj_2a3fa2848f3be8": [
+  "obj_d0b380a527e130"
+ ],
+ "obj_d0b380a527e130": [
+  "obj_2a3fa2848f3be8"
+ ],
+ "obj_6ad9b2c0960944": [
+  "obj_0ff395164ee71d"
+ ],
+ "obj_0ff395164ee71d": [
+  "obj_6ad9b2c0960944"
+ ],
+ "obj_60159c10908e0c": [
+  "obj_ff04a589605770"
+ ],
+ "obj_ff04a589605770": [
+  "obj_60159c10908e0c"
+ ],
+ "obj_57653997222a13": [
+  "obj_bae90f75ce7c88"
+ ],
+ "obj_bae90f75ce7c88": [
+  "obj_57653997222a13"
+ ],
+ "obj_7bc6250610d154": [
+  "obj_7659b20dd0e6d6"
+ ],
+ "obj_7659b20dd0e6d6": [
+  "obj_7bc6250610d154"
+ ],
+ "obj_c0cf62bcac66b7": [
+  "obj_1e9c1d75a227be"
+ ],
+ "obj_1e9c1d75a227be": [
+  "obj_c0cf62bcac66b7"
+ ],
+ "obj_df3141193f2596": [
+  "obj_f06b40d46287ee"
+ ],
+ "obj_f06b40d46287ee": [
+  "obj_df3141193f2596"
+ ],
+ "obj_a2c3c099df3842": [
+  "obj_a61941475637da"
+ ],
+ "obj_a61941475637da": [
+  "obj_a2c3c099df3842"
+ ],
+ "obj_d5e20b7bf4529a": [
+  "obj_0152bcd90903ac"
+ ],
+ "obj_0152bcd90903ac": [
+  "obj_d5e20b7bf4529a"
+ ],
+ "obj_d7adabaf626876": [
+  "obj_2f3375f933e82e"
+ ],
+ "obj_2f3375f933e82e": [
+  "obj_d7adabaf626876"
+ ],
+ "obj_6ea9f6f2ce65ce": [
+  "obj_1499cb9ff691cd"
+ ],
+ "obj_1499cb9ff691cd": [
+  "obj_6ea9f6f2ce65ce"
+ ],
+ "obj_d1a1ca38f5e5b4": [
+  "obj_ffdbf95c39413a",
+  "obj_61cd4a9d766698"
+ ],
+ "obj_ffdbf95c39413a": [
+  "obj_d1a1ca38f5e5b4",
+  "obj_61cd4a9d766698"
+ ],
+ "obj_987accc3576b78": [
+  "obj_227aa40df7c7c0"
+ ],
+ "obj_227aa40df7c7c0": [
+  "obj_987accc3576b78"
+ ],
+ "obj_144c0c861bf19c": [
+  "obj_7c661ab6cd4307"
+ ],
+ "obj_7c661ab6cd4307": [
+  "obj_144c0c861bf19c"
+ ],
+ "obj_56a39e0d57cc7b": [
+  "obj_6301b4fcaa1f80",
+  "obj_00661912bce067"
+ ],
+ "obj_6301b4fcaa1f80": [
+  "obj_56a39e0d57cc7b",
+  "obj_00661912bce067"
+ ],
+ "obj_1ab36134e19bb3": [
+  "obj_5f2550cccca6ba"
+ ],
+ "obj_5f2550cccca6ba": [
+  "obj_1ab36134e19bb3"
+ ],
+ "obj_d478ae68dc1a2b": [
+  "obj_3b06bfe46651c0"
+ ],
+ "obj_3b06bfe46651c0": [
+  "obj_d478ae68dc1a2b"
+ ],
+ "obj_7616952a4b5d46": [
+  "obj_f57360b95c8c8b"
+ ],
+ "obj_f57360b95c8c8b": [
+  "obj_7616952a4b5d46"
+ ],
+ "obj_71b9637d262dc3": [
+  "obj_0a7920284be2b9",
+  "obj_4edba64a5df7e9"
+ ],
+ "obj_0a7920284be2b9": [
+  "obj_71b9637d262dc3",
+  "obj_4edba64a5df7e9"
+ ],
+ "obj_8428efecdb9847": [
+  "obj_79d2edbabd7174"
+ ],
+ "obj_79d2edbabd7174": [
+  "obj_8428efecdb9847"
+ ],
+ "obj_11f7546be10efa": [
+  "obj_02394b8b4b4957",
+  "obj_0702358aaf12a8"
+ ],
+ "obj_02394b8b4b4957": [
+  "obj_11f7546be10efa",
+  "obj_0702358aaf12a8"
+ ],
+ "obj_22608d4be951ec": [
+  "obj_cc1ab197be08cf"
+ ],
+ "obj_cc1ab197be08cf": [
+  "obj_22608d4be951ec"
+ ],
+ "obj_fefb7d36b0344e": [
+  "obj_b70562ecb8acd1"
+ ],
+ "obj_b70562ecb8acd1": [
+  "obj_fefb7d36b0344e"
+ ],
+ "obj_cfd3a7cf0c90cc": [
+  "obj_695b71b3390437",
+  "obj_75eda180e7adac"
+ ],
+ "obj_695b71b3390437": [
+  "obj_cfd3a7cf0c90cc",
+  "obj_75eda180e7adac"
+ ],
+ "obj_664e48b1954310": [
+  "obj_8641e5651b6fc3"
+ ],
+ "obj_8641e5651b6fc3": [
+  "obj_664e48b1954310"
+ ],
+ "obj_8b1066f26fa040": [
+  "obj_ee239f870af6e6",
+  "obj_69888f7d409f67"
+ ],
+ "obj_ee239f870af6e6": [
+  "obj_8b1066f26fa040",
+  "obj_69888f7d409f67"
+ ],
+ "obj_c74459cc753d37": [
+  "obj_5c38d368015940"
+ ],
+ "obj_5c38d368015940": [
+  "obj_c74459cc753d37"
+ ],
+ "obj_3dda11f19789f7": [
+  "obj_4f17b9a09383da",
+  "obj_f6a5fce3f86cbb"
+ ],
+ "obj_4f17b9a09383da": [
+  "obj_3dda11f19789f7",
+  "obj_f6a5fce3f86cbb"
+ ],
+ "obj_0b3c6b30a9acc9": [
+  "obj_b4a070eb4d597b"
+ ],
+ "obj_b4a070eb4d597b": [
+  "obj_0b3c6b30a9acc9"
+ ],
+ "obj_2f944305b06965": [
+  "obj_66759bd30c6acc"
+ ],
+ "obj_66759bd30c6acc": [
+  "obj_2f944305b06965"
+ ],
+ "obj_d59ea2b9b4e457": [
+  "obj_96b48259d27165"
+ ],
+ "obj_96b48259d27165": [
+  "obj_d59ea2b9b4e457"
+ ],
+ "obj_f3f0d791cf606d": [
+  "obj_9264ab9e9d30c4",
+  "obj_4d6f24a05b8673"
+ ],
+ "obj_9264ab9e9d30c4": [
+  "obj_f3f0d791cf606d",
+  "obj_4d6f24a05b8673"
+ ],
+ "obj_c9316a70531352": [
+  "obj_5619f6ad080348"
+ ],
+ "obj_5619f6ad080348": [
+  "obj_c9316a70531352"
+ ],
+ "obj_b96b9ce4fcca2c": [
+  "obj_8490c0419985bb"
+ ],
+ "obj_8490c0419985bb": [
+  "obj_b96b9ce4fcca2c"
+ ],
+ "obj_ac7245d64f53ec": [
+  "obj_a31f0f34e36250"
+ ],
+ "obj_a31f0f34e36250": [
+  "obj_ac7245d64f53ec"
+ ],
+ "obj_10e20576213524": [
+  "obj_4ed0134d1f3682"
+ ],
+ "obj_4ed0134d1f3682": [
+  "obj_10e20576213524"
+ ],
+ "obj_f5ee36772d4505": [
+  "obj_4a9bae36117b13"
+ ],
+ "obj_4a9bae36117b13": [
+  "obj_f5ee36772d4505"
+ ],
+ "obj_141f9989a1624e": [
+  "obj_f8b46154136025",
+  "obj_dd854f9deb3ccc"
+ ],
+ "obj_f8b46154136025": [
+  "obj_141f9989a1624e",
+  "obj_dd854f9deb3ccc"
+ ],
+ "obj_a0a8d1ecca380c": [
+  "obj_58e2936f03dd65"
+ ],
+ "obj_58e2936f03dd65": [
+  "obj_a0a8d1ecca380c"
+ ],
+ "obj_7c729e9f4d7088": [
+  "obj_41af00eef96151"
+ ],
+ "obj_41af00eef96151": [
+  "obj_7c729e9f4d7088"
+ ],
+ "obj_047cfc246732cd": [
+  "obj_4fa7d36e8fde74"
+ ],
+ "obj_4fa7d36e8fde74": [
+  "obj_047cfc246732cd"
+ ],
+ "obj_7b470b4a3f690d": [
+  "obj_83321079f2cd53"
+ ],
+ "obj_83321079f2cd53": [
+  "obj_7b470b4a3f690d"
+ ],
+ "obj_41444754e5bd8a": [
+  "obj_0ac9da177d60ee"
+ ],
+ "obj_0ac9da177d60ee": [
+  "obj_41444754e5bd8a"
+ ],
+ "obj_84dcc3ab805f82": [
+  "obj_1359f204d06af5",
+  "obj_845adc31fd166d"
+ ],
+ "obj_1359f204d06af5": [
+  "obj_84dcc3ab805f82",
+  "obj_845adc31fd166d"
+ ],
+ "obj_8f3e907b0e69f1": [
+  "obj_1143901b24a952",
+  "obj_a14bd7fe5f4e86",
+  "obj_3160f2da833047"
+ ],
+ "obj_1143901b24a952": [
+  "obj_8f3e907b0e69f1",
+  "obj_a14bd7fe5f4e86",
+  "obj_3160f2da833047"
+ ],
+ "obj_da023e3d68bc5c": [
+  "obj_30e46304a84b8c"
+ ],
+ "obj_30e46304a84b8c": [
+  "obj_da023e3d68bc5c"
+ ],
+ "obj_d49d23cc8987bf": [
+  "obj_e279e8d650bfd1"
+ ],
+ "obj_e279e8d650bfd1": [
+  "obj_d49d23cc8987bf"
+ ],
+ "obj_5338fa2cd2958c": [
+  "obj_718d6fc7c8dba6"
+ ],
+ "obj_718d6fc7c8dba6": [
+  "obj_5338fa2cd2958c"
+ ],
+ "obj_67ddfce5ce2085": [
+  "obj_44f499fe3f3314"
+ ],
+ "obj_44f499fe3f3314": [
+  "obj_67ddfce5ce2085"
+ ],
+ "obj_4edba64a5df7e9": [
+  "obj_71b9637d262dc3",
+  "obj_0a7920284be2b9"
+ ],
+ "obj_4d6f24a05b8673": [
+  "obj_f3f0d791cf606d",
+  "obj_9264ab9e9d30c4"
+ ],
+ "obj_6437f1614e91bf": [
+  "obj_027fb83b4c84a7"
+ ],
+ "obj_027fb83b4c84a7": [
+  "obj_6437f1614e91bf"
+ ],
+ "obj_a9f10392077255": [
+  "obj_ae6cf04172608a"
+ ],
+ "obj_ae6cf04172608a": [
+  "obj_a9f10392077255"
+ ],
+ "obj_64d4e0ea8bcb86": [
+  "obj_3ded4432cb9d6d",
+  "obj_ea9712cf84638b"
+ ],
+ "obj_3ded4432cb9d6d": [
+  "obj_64d4e0ea8bcb86",
+  "obj_ea9712cf84638b"
+ ],
+ "obj_5d9d6465f142cb": [
+  "obj_43c29b1c108d2d"
+ ],
+ "obj_43c29b1c108d2d": [
+  "obj_5d9d6465f142cb"
+ ],
+ "obj_75eda180e7adac": [
+  "obj_cfd3a7cf0c90cc",
+  "obj_695b71b3390437"
+ ],
+ "obj_cf2ff5a37a8cee": [
+  "obj_fcceb8ef437be6"
+ ],
+ "obj_fcceb8ef437be6": [
+  "obj_cf2ff5a37a8cee"
+ ],
+ "obj_fdffa7201b0cf9": [
+  "obj_09124757e8390f"
+ ],
+ "obj_09124757e8390f": [
+  "obj_fdffa7201b0cf9"
+ ],
+ "obj_69888f7d409f67": [
+  "obj_8b1066f26fa040",
+  "obj_ee239f870af6e6"
+ ],
+ "obj_2c99f541a7610e": [
+  "obj_28ff03501a47dd"
+ ],
+ "obj_28ff03501a47dd": [
+  "obj_2c99f541a7610e"
+ ],
+ "obj_27dc177e9e3087": [
+  "obj_4dd734769448e0"
+ ],
+ "obj_4dd734769448e0": [
+  "obj_27dc177e9e3087"
+ ],
+ "obj_d5563c4427c6e7": [
+  "obj_c0a3dcdb5a8bf9"
+ ],
+ "obj_c0a3dcdb5a8bf9": [
+  "obj_d5563c4427c6e7"
+ ],
+ "obj_96c4f8226edbaf": [
+  "obj_5c5494fa527ed8"
+ ],
+ "obj_5c5494fa527ed8": [
+  "obj_96c4f8226edbaf"
+ ],
+ "obj_694eb372dcc614": [
+  "obj_9a0a087118352d"
+ ],
+ "obj_9a0a087118352d": [
+  "obj_694eb372dcc614"
+ ],
+ "obj_a14bd7fe5f4e86": [
+  "obj_8f3e907b0e69f1",
+  "obj_1143901b24a952"
+ ],
+ "obj_3160f2da833047": [
+  "obj_8f3e907b0e69f1",
+  "obj_1143901b24a952"
+ ],
+ "obj_0702358aaf12a8": [
+  "obj_11f7546be10efa",
+  "obj_02394b8b4b4957"
+ ],
+ "obj_fb9fb980677e94": [
+  "obj_ec3920c6e50219"
+ ],
+ "obj_ec3920c6e50219": [
+  "obj_fb9fb980677e94"
+ ],
+ "obj_a917152e128df2": [
+  "obj_c1a4b68b81e66c"
+ ],
+ "obj_c1a4b68b81e66c": [
+  "obj_a917152e128df2"
+ ],
+ "obj_845adc31fd166d": [
+  "obj_1359f204d06af5",
+  "obj_84dcc3ab805f82"
+ ],
+ "obj_36b3f9d2e0e289": [
+  "obj_fc26a2f26e7477",
+  "obj_fb0855c41312ac"
+ ],
+ "obj_fc26a2f26e7477": [
+  "obj_36b3f9d2e0e289"
+ ],
+ "obj_fb0855c41312ac": [
+  "obj_36b3f9d2e0e289"
+ ],
+ "obj_8165b49e43552a": [
+  "obj_9f04f6bf8ee99c"
+ ],
+ "obj_9f04f6bf8ee99c": [
+  "obj_8165b49e43552a"
+ ],
+ "obj_163496f32702e8": [
+  "obj_7c3faef2a8d1f0",
+  "obj_f382101fba2a3d"
+ ],
+ "obj_7c3faef2a8d1f0": [
+  "obj_163496f32702e8"
+ ],
+ "obj_f382101fba2a3d": [
+  "obj_163496f32702e8"
+ ],
+ "obj_4656c287497b2e": [
+  "obj_558490239424d6"
+ ],
+ "obj_558490239424d6": [
+  "obj_4656c287497b2e"
+ ],
+ "obj_cfd391e4a8c6d5": [
+  "obj_db41bd88a4118c"
+ ],
+ "obj_db41bd88a4118c": [
+  "obj_cfd391e4a8c6d5"
+ ],
+ "obj_674572a6ed6e0e": [
+  "obj_7d90e56377e46a"
+ ],
+ "obj_7d90e56377e46a": [
+  "obj_674572a6ed6e0e"
+ ],
+ "obj_c73a990c309fc0": [
+  "obj_c27c51a90babfe"
+ ],
+ "obj_c27c51a90babfe": [
+  "obj_c73a990c309fc0"
+ ],
+ "obj_00661912bce067": [
+  "obj_56a39e0d57cc7b",
+  "obj_6301b4fcaa1f80"
+ ],
+ "obj_5989c0da55da42": [
+  "obj_1a35756c6fa80a",
+  "obj_9e281aa5b67a2e"
+ ],
+ "obj_1a35756c6fa80a": [
+  "obj_5989c0da55da42"
+ ],
+ "obj_2d42f489bbca93": [
+  "obj_6ea8578310a313"
+ ],
+ "obj_6ea8578310a313": [
+  "obj_2d42f489bbca93"
+ ],
+ "obj_9e281aa5b67a2e": [
+  "obj_5989c0da55da42"
+ ],
+ "obj_f6a5fce3f86cbb": [
+  "obj_3dda11f19789f7",
+  "obj_4f17b9a09383da"
+ ],
+ "obj_f672c92748bab4": [
+  "obj_ec2e32a6e542dc"
+ ],
+ "obj_ec2e32a6e542dc": [
+  "obj_f672c92748bab4"
+ ],
+ "obj_a2831fbe011179": [
+  "obj_4c5b4247af5bc6"
+ ],
+ "obj_4c5b4247af5bc6": [
+  "obj_a2831fbe011179"
+ ],
+ "obj_5a3e1aac7714c2": [
+  "obj_ed5b2980d5735b"
+ ],
+ "obj_ed5b2980d5735b": [
+  "obj_5a3e1aac7714c2"
+ ],
+ "obj_46344f255327e7": [
+  "obj_554b8633af9b68"
+ ],
+ "obj_554b8633af9b68": [
+  "obj_46344f255327e7"
+ ],
+ "obj_ea9712cf84638b": [
+  "obj_64d4e0ea8bcb86",
+  "obj_3ded4432cb9d6d"
+ ],
+ "obj_819871bb81c900": [
+  "obj_12178320368039"
+ ],
+ "obj_12178320368039": [
+  "obj_819871bb81c900"
+ ],
+ "obj_61cd4a9d766698": [
+  "obj_d1a1ca38f5e5b4",
+  "obj_ffdbf95c39413a"
+ ],
+ "obj_cb04598c9cdd20": [
+  "obj_e38c5ad6f5cad8"
+ ],
+ "obj_e38c5ad6f5cad8": [
+  "obj_cb04598c9cdd20"
+ ],
+ "obj_d5be25a6e0a87c": [
+  "obj_da2f16cdc9f4b5"
+ ],
+ "obj_da2f16cdc9f4b5": [
+  "obj_d5be25a6e0a87c"
+ ],
+ "obj_5b5836cde3a3a6": [
+  "obj_37fe90a19aed6a"
+ ],
+ "obj_37fe90a19aed6a": [
+  "obj_5b5836cde3a3a6"
+ ],
+ "obj_9d24e88252f1e6": [
+  "obj_124f0081afc9a6"
+ ],
+ "obj_124f0081afc9a6": [
+  "obj_9d24e88252f1e6"
+ ],
+ "obj_dd854f9deb3ccc": [
+  "obj_141f9989a1624e",
+  "obj_f8b46154136025"
+ ],
+ "obj_41c01f7edd670a": [
+  "obj_286ee87881b831"
+ ],
+ "obj_286ee87881b831": [
+  "obj_41c01f7edd670a"
+ ],
+ "obj_ac7e5bf97410cb": [
+  "obj_db2e17e9148908"
+ ],
+ "obj_db2e17e9148908": [
+  "obj_ac7e5bf97410cb"
+ ],
+ "obj_c3697a930dd7a1": [
+  "obj_6b4ee257af56ce"
+ ],
+ "obj_6b4ee257af56ce": [
+  "obj_c3697a930dd7a1"
+ ],
+ "obj_0373312ba59a45": [
+  "obj_844ba7c4ca75ba"
+ ],
+ "obj_844ba7c4ca75ba": [
+  "obj_0373312ba59a45"
+ ],
+ "obj_a5869f72cb64e4": [
+  "obj_fa809fb01aed48"
+ ],
+ "obj_fa809fb01aed48": [
+  "obj_a5869f72cb64e4"
+ ],
+ "obj_48a23369c932ae": [
+  "obj_85c50a799f0fcd"
+ ],
+ "obj_85c50a799f0fcd": [
+  "obj_48a23369c932ae"
+ ],
+ "obj_9b6efa991ad4e4": [
+  "obj_4b19105b0053e3",
+  "obj_0e9e1bd7ecadf4"
+ ],
+ "obj_4b19105b0053e3": [
+  "obj_9b6efa991ad4e4"
+ ],
+ "obj_fd53953af0eb3a": [
+  "obj_46fbf896754877"
+ ],
+ "obj_46fbf896754877": [
+  "obj_fd53953af0eb3a"
+ ],
+ "obj_0e9e1bd7ecadf4": [
+  "obj_9b6efa991ad4e4"
+ ],
+ "obj_44d96308985bb0": [
+  "obj_83b2d8f76ba0cb"
+ ],
+ "obj_83b2d8f76ba0cb": [
+  "obj_44d96308985bb0"
+ ],
+ "obj_46df9da6187688": [
+  "obj_955f9399af6ff8"
+ ],
+ "obj_955f9399af6ff8": [
+  "obj_46df9da6187688"
+ ],
+ "obj_da54dd6698b889": [
+  "obj_be10acc9d99e7c"
+ ],
+ "obj_be10acc9d99e7c": [
+  "obj_da54dd6698b889"
+ ],
+ "obj_5b564910eae865": [
+  "obj_46bf50a1e993a5"
+ ],
+ "obj_46bf50a1e993a5": [
+  "obj_5b564910eae865"
+ ],
+ "obj_4647d51b709020": [
+  "obj_d93d7c343b89db"
+ ],
+ "obj_d93d7c343b89db": [
+  "obj_4647d51b709020"
+ ],
+ "obj_c715d333d44e31": [
+  "obj_32a2cc04d92730"
+ ],
+ "obj_32a2cc04d92730": [
+  "obj_c715d333d44e31"
+ ],
+ "obj_9212d29abd95a3": [
+  "obj_b5d9439467e5e7"
+ ],
+ "obj_b5d9439467e5e7": [
+  "obj_9212d29abd95a3"
+ ],
+ "obj_db1b6c5343c7ea": [
+  "obj_38a1429d8f796c"
+ ],
+ "obj_38a1429d8f796c": [
+  "obj_db1b6c5343c7ea"
+ ],
+ "obj_2c62a37418b21c": [
+  "obj_5a33054c597311"
+ ],
+ "obj_5a33054c597311": [
+  "obj_2c62a37418b21c"
+ ],
+ "obj_bfb197372924f5": [
+  "obj_02cf2e903b1c8a"
+ ],
+ "obj_02cf2e903b1c8a": [
+  "obj_bfb197372924f5"
+ ],
+ "obj_e6be7e2aa069b5": [
+  "obj_4290b8850a8ea2"
+ ],
+ "obj_4290b8850a8ea2": [
+  "obj_e6be7e2aa069b5"
+ ],
+ "obj_8abca9f594f9a3": [
+  "obj_3617a687147334"
+ ],
+ "obj_3617a687147334": [
+  "obj_8abca9f594f9a3"
+ ],
+ "obj_23cf1b0b74d32b": [
+  "obj_0850f4611fe2d0"
+ ],
+ "obj_0850f4611fe2d0": [
+  "obj_23cf1b0b74d32b"
+ ],
+ "obj_3f37c9f14ec7c9": [
+  "obj_3009db1061410a"
+ ],
+ "obj_3009db1061410a": [
+  "obj_3f37c9f14ec7c9"
+ ],
+ "obj_c989eb73e15d09": [
+  "obj_45fb44df34912c"
+ ],
+ "obj_45fb44df34912c": [
+  "obj_c989eb73e15d09"
+ ],
+ "obj_a8ed0130f98d0b": [
+  "obj_a3e4dc4dd92e11"
+ ],
+ "obj_a3e4dc4dd92e11": [
+  "obj_a8ed0130f98d0b"
+ ],
+ "obj_64d8af8fb99978": [
+  "obj_1c5137c4c7485c"
+ ],
+ "obj_1c5137c4c7485c": [
+  "obj_64d8af8fb99978"
+ ],
+ "obj_c7143bbffdf50f": [
+  "obj_864a7a6dd050a4"
+ ],
+ "obj_864a7a6dd050a4": [
+  "obj_c7143bbffdf50f"
+ ],
+ "obj_8312279238478e": [
+  "obj_48ce4e926dff94"
+ ],
+ "obj_48ce4e926dff94": [
+  "obj_8312279238478e"
+ ],
+ "obj_15eca95ec40826": [
+  "obj_8a8ccb339da84e",
+  "obj_9edef91e736773"
+ ],
+ "obj_8a8ccb339da84e": [
+  "obj_15eca95ec40826"
+ ],
+ "obj_9edef91e736773": [
+  "obj_15eca95ec40826"
+ ],
+ "obj_94d81960809e48": [
+  "obj_dc5439c112aad7"
+ ],
+ "obj_dc5439c112aad7": [
+  "obj_94d81960809e48"
+ ],
+ "obj_4b6e8606f13952": [
+  "obj_291e70e650162a"
+ ],
+ "obj_291e70e650162a": [
+  "obj_4b6e8606f13952"
+ ],
+ "obj_1bf5994d2d0634": [
+  "obj_31284a8eb508b2"
+ ],
+ "obj_31284a8eb508b2": [
+  "obj_1bf5994d2d0634"
+ ],
+ "obj_aa5142c13ec3ff": [
+  "obj_0f20ff8b833e18"
+ ],
+ "obj_0f20ff8b833e18": [
+  "obj_aa5142c13ec3ff"
+ ],
+ "obj_0f2218c97be8be": [
+  "obj_011d2ced81fa30"
+ ],
+ "obj_011d2ced81fa30": [
+  "obj_0f2218c97be8be"
+ ],
+ "obj_0b8e0724450945": [
+  "obj_06651a55073a08"
+ ],
+ "obj_06651a55073a08": [
+  "obj_0b8e0724450945"
+ ],
+ "obj_a82c4ccb95c068": [
+  "obj_8e0155f2eecdc8"
+ ],
+ "obj_8e0155f2eecdc8": [
+  "obj_a82c4ccb95c068"
+ ],
+ "obj_450ad18ce01d8d": [
+  "obj_1537b1fbaab9d6"
+ ],
+ "obj_1537b1fbaab9d6": [
+  "obj_450ad18ce01d8d"
+ ],
+ "obj_21d802127cacaa": [
+  "obj_c9be877db15a1e"
+ ],
+ "obj_c9be877db15a1e": [
+  "obj_21d802127cacaa"
+ ],
+ "obj_e126d4fdfed35b": [
+  "obj_112e4acdf08a15"
+ ],
+ "obj_112e4acdf08a15": [
+  "obj_e126d4fdfed35b"
+ ],
+ "obj_c70ea1366c5a60": [
+  "obj_431482f96ff214",
+  "obj_d6f67790e3f8dd"
+ ],
+ "obj_431482f96ff214": [
+  "obj_c70ea1366c5a60"
+ ],
+ "obj_d6f67790e3f8dd": [
+  "obj_c70ea1366c5a60"
+ ],
+ "obj_d66a0b8bf815c9": [
+  "obj_37198c57eb3e84"
+ ],
+ "obj_37198c57eb3e84": [
+  "obj_d66a0b8bf815c9"
+ ],
+ "obj_80d1a0f493ba32": [
+  "obj_dbb8c1e9eb3279"
+ ],
+ "obj_dbb8c1e9eb3279": [
+  "obj_80d1a0f493ba32"
+ ],
+ "obj_af5081d707dd9b": [
+  "obj_94b6ed81c3aee7"
+ ],
+ "obj_94b6ed81c3aee7": [
+  "obj_af5081d707dd9b"
+ ],
+ "obj_584cb9ac98c3ba": [
+  "obj_b6a1e7d6800e01"
+ ],
+ "obj_b6a1e7d6800e01": [
+  "obj_584cb9ac98c3ba"
+ ],
+ "obj_ad59b6debba356": [
+  "obj_cfa1c03bb9aa56",
+  "obj_a8f38a99c40abe"
+ ],
+ "obj_cfa1c03bb9aa56": [
+  "obj_ad59b6debba356"
+ ],
+ "obj_a8f38a99c40abe": [
+  "obj_ad59b6debba356"
+ ],
+ "obj_ec64566ac6ba85": [
+  "obj_f2c9ed0ca6ee45"
+ ],
+ "obj_f2c9ed0ca6ee45": [
+  "obj_ec64566ac6ba85"
+ ],
+ "obj_5ded9c7077534c": [
+  "obj_af1cafee3b901e"
+ ],
+ "obj_af1cafee3b901e": [
+  "obj_5ded9c7077534c"
+ ],
+ "obj_ac5723bbbb684b": [
+  "obj_bd666544d96f0c",
+  "obj_e1a538a665c895"
+ ],
+ "obj_bd666544d96f0c": [
+  "obj_ac5723bbbb684b"
+ ],
+ "obj_e1a538a665c895": [
+  "obj_ac5723bbbb684b"
+ ],
+ "obj_7e85ca7cd466e7": [
+  "obj_fc6e54e61122a4"
+ ],
+ "obj_fc6e54e61122a4": [
+  "obj_7e85ca7cd466e7"
+ ],
+ "obj_bd3060761a75c8": [
+  "obj_306af247210eaa"
+ ],
+ "obj_306af247210eaa": [
+  "obj_bd3060761a75c8"
+ ],
+ "obj_6aa6ff54ed39ae": [
+  "obj_e1e567eb6d3e54",
+  "obj_31f28c265cc322"
+ ],
+ "obj_e1e567eb6d3e54": [
+  "obj_6aa6ff54ed39ae"
+ ],
+ "obj_31f28c265cc322": [
+  "obj_6aa6ff54ed39ae"
+ ],
+ "obj_4993c9efb49804": [
+  "obj_cc31d8e5db6a40",
+  "obj_83e61a937341bb"
+ ],
+ "obj_cc31d8e5db6a40": [
+  "obj_4993c9efb49804"
+ ],
+ "obj_83e61a937341bb": [
+  "obj_4993c9efb49804"
+ ],
+ "obj_d23fa99670785c": [
+  "obj_2841dc69aaac41"
+ ],
+ "obj_2841dc69aaac41": [
+  "obj_d23fa99670785c"
+ ],
+ "obj_d7da8f067ba9d0": [
+  "obj_958b639073b5b9"
+ ],
+ "obj_958b639073b5b9": [
+  "obj_d7da8f067ba9d0"
+ ],
+ "obj_e2265c26c22d7a": [
+  "obj_190b063e97f534"
+ ],
+ "obj_190b063e97f534": [
+  "obj_e2265c26c22d7a"
+ ],
+ "obj_1297225f420fa2": [
+  "obj_4f6647f35023f1"
+ ],
+ "obj_4f6647f35023f1": [
+  "obj_1297225f420fa2"
+ ],
+ "obj_594e0b7ba6f713": [
+  "obj_c8b7477405333c"
+ ],
+ "obj_c8b7477405333c": [
+  "obj_594e0b7ba6f713"
+ ],
+ "obj_e7d64ab812c86e": [
+  "obj_eaf164e9cbb09d"
+ ],
+ "obj_eaf164e9cbb09d": [
+  "obj_e7d64ab812c86e"
+ ],
+ "obj_f7dbc839343c02": [
+  "obj_7527a24e15ef9c"
+ ],
+ "obj_7527a24e15ef9c": [
+  "obj_f7dbc839343c02"
+ ],
+ "obj_b77d77a61875a2": [
+  "obj_89fa3cf7134525"
+ ],
+ "obj_89fa3cf7134525": [
+  "obj_b77d77a61875a2"
+ ],
+ "obj_c06a778208ef52": [
+  "obj_9f4b170c41b954"
+ ],
+ "obj_9f4b170c41b954": [
+  "obj_c06a778208ef52"
+ ],
+ "obj_5ac772764ba9c4": [
+  "obj_61abb72bffc50a",
+  "obj_25ca463004f414"
+ ],
+ "obj_61abb72bffc50a": [
+  "obj_5ac772764ba9c4"
+ ],
+ "obj_25ca463004f414": [
+  "obj_5ac772764ba9c4"
+ ],
+ "obj_465d359d1aabdd": [
+  "obj_18709693dd271a"
+ ],
+ "obj_18709693dd271a": [
+  "obj_465d359d1aabdd"
+ ],
+ "obj_daad6454a4b591": [
+  "obj_84d609d1af0fcb"
+ ],
+ "obj_84d609d1af0fcb": [
+  "obj_daad6454a4b591"
+ ],
+ "obj_96885f2708df9f": [
+  "obj_c55902906644c9"
+ ],
+ "obj_c55902906644c9": [
+  "obj_96885f2708df9f"
+ ],
+ "obj_3e5a27bdbb824e": [
+  "obj_6b2afec0322ee8"
+ ],
+ "obj_6b2afec0322ee8": [
+  "obj_3e5a27bdbb824e"
+ ],
+ "obj_87f8ff699c4a06": [
+  "obj_b03c91d0d051bb"
+ ],
+ "obj_b03c91d0d051bb": [
+  "obj_87f8ff699c4a06"
+ ],
+ "obj_32d1793cc0479f": [
+  "obj_b664e29311263c"
+ ],
+ "obj_b664e29311263c": [
+  "obj_32d1793cc0479f"
+ ]
+};
+
+function prepareReview(snapshot, details) {
+  // Wang et al. 2024, Table 1. Positions are comparison evidence only.
+  const wang = new Map([
+    ['RUBIES-EGS-49140', {ceers:'CEERS 13318', ra:'214.892248', dec:'+52.877410', offset:'382.16'}],
+    ['RUBIES-EGS-55604', {ceers:'CEERS 13135', ra:'214.983026', dec:'+52.956001', offset:'418.18'}]
+  ]);
+  const held = new Map(), disputed = new Set();
+  const rowFor = m => details[m.object_id+'|'+m.source+'|'+m.label];
+  for (const o of snapshot.objects) {
+    const n = o.native_identities.find(n => n.source_id==='perger2025' && wang.has(n.native_id));
+    if (!n) continue;
+    const pos = wang.get(n.native_id);
+    const primary = o.native_identities.find(t => t.source_id==='kocevski2025' && t.native_id===pos.ceers);
+    if (!primary || o.native_identities.length!==2) throw Error('Recheck RUBIES review list against this registry');
+    held.set(o.id, {pos, primary, claim:n, rows:[], original:o});
+  }
+  const measurements = [];
+  for (const m of snapshot.measurements) {
+    const h = held.get(m.object_id);
+    if (h && m.source!=='kocevski2025') {
+      h.rows.push(m);
+      continue;
+    }
+    // Scope this to a single column and reference, not every row of the object.
+    if (m.source==='perger2025' && m.label==='zspec' && (rowFor(m)?.under==='2023Natur.616..266L' || (FIELD_NOTES[m.object_id]?.column==='zspec' && FIELD_NOTES[m.object_id].status==='unverified'))) {
+      disputed.add(m.object_id);
+      measurements.push({...m, reported_kind:m.kind, kind:'disputed or unverified (reported spectroscopic)', method_disputed:true});
+    } else measurements.push(m);
+  }
+  const objects = snapshot.objects.map(o => {
+    const h = held.get(o.id);
+    if (!h && !disputed.has(o.id)) return o;
+    const rows = measurements.filter(m => m.object_id===o.id);
+    const nested = rows.map(({object_id,field_group,ev_code,...m}) => m);
+    if (!h) return {...o, measurements:nested, method_disputed:true, z_spec_list:''};
+    const n = h.primary, m = rows[0];
+    if (rows.length!==1 || m.label!=='z_spec' || h.rows.length!==3 ||
+        !h.rows.every(t => rowFor(t)?.native===h.claim.native_id)) throw Error('Unexpected RUBIES source rows');
+    const bibcodes = o.bibcodes.split('|').filter(b=>b!==h.claim.origin_reference_raw).join('|');
+    return {...o, association_quarantined:true, measurements:nested,
+      sources:n.source_id, origins:n.origin_source_id, n_origins:1, field_raw:n.field_name,
+      claim_ids:n.claim_id, n_claims:1, bibcodes, accepted_links:0,
+      native_identities:[{...n, identity_link_status:'association_quarantined'}],
+      native_id_mismatch:false, native_mismatch_class:'', evidence_lineage_role:'association_quarantined',
+      z_spec_list:[m.source,m.z,m.label].join(':'), z_phot_list:'', n_z:1,
+      z_min:m.z, z_max:m.z, z_span:0, z_conflict_n:0, z_disagree:false, independent_recurrence:false,
+      tags:['identity_sensitive','association_quarantined'],
+      search_blob:[o.id,o.field_group,n.source_id,n.native_id,n.alias_tokens,n.claim_id,bibcodes].join(' ').toLowerCase()};
+  });
+  const byId = new Map(objects.map(o=>[o.id,o]));
+  const active = r => !held.has(r.id);
+  const count = (rows,key) => rows.filter(r=>r[key]).length;
+  const tally = (table,field) => {
+    const records = table.records.filter(active);
+    const counts = Object.fromEntries(Object.keys(table.counts).map(k=>[k,records.filter(r=>r[field]===k).length]));
+    return {...table,records,counts};
+  };
+  const p = {...snapshot, objects, measurements};
+  p.disagreement_taxonomy = tally(snapshot.disagreement_taxonomy,'primary_category');
+  p.mismatch_workbench = tally(snapshot.mismatch_workbench,'class');
+  p.spectroscopic_anchors = snapshot.spectroscopic_anchors.map(a => {
+    if (active(a)) return a;
+    const o=byId.get(a.id);
+    return {...a, native_identities:o.native_identities, sources:o.sources, origins:o.origins,
+      bibcodes:o.bibcodes, n_claims:1, spec_z:o.z_min, spec_measurements:measurements.filter(m=>m.object_id===o.id),
+      phot_measurements:[], min_phot_spec_abs_delta:null, max_phot_spec_abs_delta:null,
+      independent_recurrence:false, z_disagree:false};
+  });
+  p.curiosity_queue = snapshot.curiosity_queue.filter(r=>active(r) ||
+    ['identity_review','spectroscopic_anchor_under_identity_review','has_rejected_nearby_candidates'].includes(r.reason));
+  p.redshift_pairs = Object.fromEntries(Object.entries(snapshot.redshift_pairs).map(([k,v])=>[k,v.filter(active)]));
+  p.bibcode_index = Object.fromEntries(Object.entries(snapshot.bibcode_index).map(([b,ids])=>
+    [b,ids.filter(id=>!held.has(id)||byId.get(id).bibcodes.split('|').includes(b))]));
+  p.evidence_lineage_counts = {...snapshot.evidence_lineage_counts,
+    independent_recurrence:count(objects,'independent_recurrence'), association_quarantined:held.size};
+  // Recount affected field and source summaries from the same active rows.
+  const hasSource = (o,s) => o.sources.split('|').includes(s);
+  const sourceCounts = (rows,keys) => Object.fromEntries(Object.keys(keys).map(s=>[s,rows.filter(o=>hasSource(o,s)).length]));
+  p.source_matrix = Object.fromEntries(Object.entries(snapshot.source_matrix).map(([k,v])=>
+    [k,sourceCounts(objects.filter(o=>hasSource(o,k)),v)]));
+  p.cooccurrence = snapshot.cooccurrence.map(c=>({...c,n_masters:objects.filter(o=>o.sources===c.sources.join('|')).length}));
+  const affected = new Set([...held.keys()].map(id=>byId.get(id).field_group));
+  for (const k of ['field_stats','field_portraits','field_matrix']) {
+    p[k] = snapshot[k].map(f=>{
+      if (!affected.has(f.field_group)) return f;
+      const rows = objects.filter(o=>o.field_group===f.field_group);
+      const sum = key => rows.reduce((n,o)=>n+o[key],0);
+      const z=count(rows,'z_disagree'), recurrence=count(rows,'independent_recurrence');
+      const frac=Number((z/rows.length).toFixed(3));
+      if (k==='field_stats') return {...f,n_z_disagree:z,n_claims:sum('n_claims')};
+      if (k==='field_matrix') return {...f,frac_z_disagree:frac,indep_recurrence:recurrence,
+        mean_claims:Number((sum('n_claims')/rows.length).toFixed(2)),n_z_meas:sum('n_z')};
+      return {...f,z_disagree:z,frac_z_disagree:frac,independent_recurrence:recurrence,
+        n_claims_sum:sum('n_claims'),n_z_sum:sum('n_z'),sources:sourceCounts(rows,f.sources)};
+    });
+  }
+  p.audit = {...snapshot.audit,claims:objects.reduce((n,o)=>n+o.n_claims,0),
+    parsed_redshift_measurements:measurements.filter(m=>!m.source.startsWith('published:')).length,
+    z_disagreements:count(objects,'z_disagree'), independent_recurrence:count(objects,'independent_recurrence'),
+    native_id_mismatch_masters:count(objects,'native_id_mismatch')};
+  return {data:p, held, disputed};
+}
+const REVIEW = prepareReview(RC10, window.RIVER_EXTRA.rows);
+const P = REVIEW.data;
+const roleLabel = role => ({primary_plus_restatement_same_native_id:'Shared ID · reuse unverified', independent_recurrence:'Historical recurrence · independence unverified', primary_plus_perger_different_native_string:'Different IDs · association unverified', association_quarantined:'Association quarantined',single_source:'Single catalogue'})[role] || role;
+
+// RC10.2 interpretation only. Keep catalogue fields and paper transcriptions intact.
+function fieldNote(m){
+  const a=FIELD_NOTES[m.object_id];
+  return m.source==='perger2025' && a && m.label===a.column ? a : null;
+}
+function noteText(a){
+  return a.column+' note cites '+a.note+' ('+a.status+'). '+a.evidence+' General Ref '+a.ref+' applies to the catalogue row.';
+}
+function identityText(o){
+  const bits=[];
+  if(o.id==='obj_d2114ecb19d16c')bits.push('Williams 126594 describes a marginal line and conditional identification. Treat 7.95 as provisional.');
+  if(retainedMeasurementsFor(o).some(t=>t.source==='published:2023ApJ...959...39H'))bits.push('Harikane Table 1 credits Nakajima. Linked reports can differ in value. Version relationship unresolved.');
+  if(o.association_quarantined) bits.push('RUBIES association excluded');
+  if(o.id_review || o.independent_recurrence || o.evidence_lineage_role==='primary_plus_perger_different_native_string') bits.push('Association unverified.');
+  if(CLOSE_PAIRS[o.id]) bits.push('Separate catalogue records within 0.3 arcsec: '+CLOSE_PAIRS[o.id].join(', ')+'. Positional candidates only.');
+  if(o.id==='obj_4aa14f6dc865e5')bits.push('154428 has both photometric and spectroscopic labels at 6.25. Pérez-González Fig. 2 shows 6.2510. Provenance of the rounded value remains unverified.');
+  if(o.id==='obj_9e8aee7604a1fd')bits.push('35488 has both method labels at 6.26. Equality alone cannot establish a shared measurement.');
+  if(POSSIBLE_IDS[o.id]) bits.push('Possible separate listing with matching native ID: '+POSSIBLE_IDS[o.id]+'. Association unverified. Records remain separate.');
+  if(o.independent_recurrence) bits.push('Historical recurrence flag. Independent observations unverified.');
+  if(o.evidence_lineage_role==='primary_plus_restatement_same_native_id') bits.push('Same native ID. Reuse of a measurement is unverified.');
+  if(['obj_84a5dfaa2a5c7f','obj_fe2f780d06f37d'].includes(o.id)) bits.push('Greene Table 1 identifies multiple lensed images. Count images separately from physical sources.');
+  return bits.join(' ');
+}
+function reviewNotice(o,expanded=false){
+  if(!o)return '';
+  const a=FIELD_NOTES[o.id], messages=[identityText(o)];
+  if(a && !o.association_quarantined) messages.push(noteText(a));
+  if(retainedMeasurementsFor(o).some(isBound)) messages.push('The compilation value matches the Akins quasar 84th percentile. Compare the two medians as alternative fits to the same photometry.');
+  const msg=messages.filter(Boolean).map(esc).join('<br>');
+  return originalNotice(o,expanded)+(msg?'<div class="scope-banner">'+msg+'</div>':'');
+}
+function isBound(m){return m.source==='perger2025' && m.label==='zphot' && riverRow(m)?.under==='2024arXiv240610341A';}
+function statistic(m){
+  if(m.object_id==='obj_d2114ecb19d16c' && +m.z===7.95)return 'Conditional identification · marginal line in Williams';
+  if(m.source==='published:2023ApJ...959...39H')return 'Credits Nakajima · version relationship unresolved';
+  if(isBound(m))return 'Matches Akins quasar P84 numerically. Statistic selected by compiler unverified.';
+  if(m.source==='akins2025')return 'Median · alternative fit to shared photometry';
+  if(m.source==='perger2025')return 'Compilation · independence unverified';
+  if(m.source.startsWith('published:'))return 'Paper transcription · independence unverified';
+  return 'Catalogue estimate';
+}
+function methodText(m){return m.method_disputed ? 'disputed or unverified (reported spectroscopic)' : m.kind;}
+function activeSpan(o){
+  const rows=retainedMeasurementsFor(o);
+  return rows.length ? displaySpan(o).span : '';
+}
+function spanWithoutBounds(o){
+  const z=retainedMeasurementsFor(o).filter(m=>!isBound(m)).map(m=>Number(m.z));
+  return z.length<2 ? '' : String(Number((Math.max(...z)-Math.min(...z)).toFixed(9)));
+}
+function riverPositions(ms,ys){
+  const groups=new Map();
+  ms.forEach((m,i)=>{
+    const k=m.object_id+'|'+Number(m.z);
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push(i);
+  });
+  const y=ys.slice(), labels=ys.map(()=>'');
+  for(const ids of groups.values()) if(ids.length>1){
+    const names=ids.map(i=>sourceLabel(ms[i])+' '+ms[i].label).join(' / ');
+    ids.forEach((i,j)=>{
+      y[i]+=(j-(ids.length-1)/2)*0.72/(ids.length-1);
+      labels[i]='\n'+ids.length+' entries at this z: '+names;
+    });
+  }
+  return {y,labels};
+}
+function outside(m){
+  const r=riverRow(m);
+  return !!(r && r.lo && r.hi && (+r.lo>m.z || +r.hi<m.z));
+}
+function addRiverTraces(traces,ms,ys,lookup){
+  const trace=dibbleRiverMarkerTrace(ms,ys,lookup);
+  // Plotly error arms require an interior estimate. Use independent, capped
+  // intervals when that condition fails. Both endpoints are source values.
+  const x=[],y=[],ids=[];
+  ms.forEach((m,i)=>{
+    if(!outside(m))return;
+    const r=riverRow(m), level=trace.y[i];
+    x.push(+r.lo,+r.hi,null);y.push(level,level,null);ids.push(m.object_id,m.object_id,null);
+  });
+  if(x.length)traces.push({type:'scatter',mode:'lines+markers',x,y,customdata:ids,
+    marker:{symbol:'line-ns-open',size:8,line:{width:2},color:'#fff1a8'},
+    line:{color:'#fff1a8',width:2},hoverinfo:'skip',showlegend:false,name:'Published P16–P84'});
+  traces.push(trace);
+}
+function selectionRows(scope,record){
+  if(scope==='object')return [record||OBJECT_BY_ID.get(STATE.selectedId)].filter(Boolean);
+  if(scope==='tray')return window.dibbleLoadTray().map(t=>OBJECT_BY_ID.get(t.id)).filter(Boolean);
+  return filtered();
+}
+function selectionCsv(scope='working',record){
+  const objects=selectionRows(scope,record);
+  const recipe=scope==='working'?JSON.stringify(Object.fromEntries(['field','fields','ev','src','flag','search','zMin','zMax','activeSetId'].map(k=>[k,STATE[k]??null]))):'';
+  const fields=['scope','master_id','label','ra_deg','dec_deg','identity','historical_flag_RC10','active_flag','historical_recurrence_RC10','active_recurrence','independence','active_rows','z_min','z_max','span','span_without_P84_matches','source','native_id','original_column_or_locator','reported_method','method_review','z','P16','P84','reported_error','statistic','reporting_bibcode','general_ref','measurement_note','note_status','evidence','upstream_reference','publication','exclusions','version','input_commit','filters','entry_label','paper_id','value_relation'];
+  const papers={akins2025:'2025ApJ...991...37A',kokorev2024:'2024ApJ...968...38K',kocevski2025:'2025ApJ...986..126K',perger2025:'2025A&A...693L...2P'};
+  const original=new Map(RC10.objects.map(o=>[o.id,o]));
+  const data=[fields];
+  for(const o of objects){
+    const s=displaySpan(o), old=original.get(o.id);
+    for(const m of retainedMeasurementsFor(o)){
+      const r=riverRow(m),a=fieldNote(m);
+      data.push([scope,o.id,objectDisplayLabel(o),o.ra,o.dec,identityText(o)||'RC10 registry grouping only',old.z_disagree,o.z_disagree,
+        old.independent_recurrence,o.independent_recurrence,'unverified',s.n,s.loExact,s.hiExact,
+        Number((s.hiNum-s.loNum).toFixed(9)),spanWithoutBounds(o),m.source,r.native,r.table||riverColumn(m.source,m.label).column,
+        m.reported_kind||m.kind,methodText(m),r.z,r.lo,r.hi,m.error_text,statistic(m),m.bibcode||papers[m.source],
+        r.under,a?.note,a?.status,a?.evidence,a?a.note:(r.under||m.original_source_bibcode||r.orig),m.published_version_bibcode||r.pubver,
+        o.association_quarantined?'RUBIES link excluded':m.method_disputed?'Excluded from spectroscopy' :'','RC10.2','2616f7d4429e5920b1701c43d6a72730b3ae61b7',recipe,m.label,r.paper_id,
+        r.rel==='compilation_same_value'?'matches at stored precision':r.rel==='compilation_different_value'?'different at stored precision':r.rel]);
+    }
+  }
+  return data.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+}
+function downloadSelection(scope,record){
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([selectionCsv(scope,record)],{type:'text/csv;charset=utf-8'}));
+  link.download='dibble_RC10.2_'+scope+'.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+function coincident(ms,m){
+  const same=ms.filter(t=>+t.z===+m.z);
+  return same.length<2?'':'<br>'+same.length+' entries here: '+same.map(t=>sourceLabel(t)+' '+t.label).join(' / ');
+}
+
+function originalNotice(o, expanded=false) {
+  if (!o) return '';
+  if(o.method_disputed && FIELD_NOTES[o.id]?.column==='zspec')return '<div class="scope-banner">Spectroscopic classification unverified. Excluded from spectroscopy selections.</div>';
+  if (o.method_disputed) return '<div class="scope-banner"><strong>Disputed measurement type.</strong> ' +
+    'Perger lists zspec for this entry. The cited Labbé et al. (2023) sample reports photometric estimates. ' +
+    'This entry stays visible and is excluded from spectroscopic selections. Other reports are assessed separately. ' +
+    '<a href="https://doi.org/10.1038/s41586-023-05786-2" target="_blank" rel="noopener">Source paper</a></div>';
+  const h = REVIEW.held.get(o.id);
+  if (!h) return '';
+  const {pos,claim,rows}=h;
+  const evidence = rows.map(m=>{
+    const r=riverRow(m);
+    const name=m.source==='perger2025' ? 'Perger 2025' : 'Wang 2024, Table 1';
+    return '<li>'+esc(name+' · '+m.label+' '+r.z+(m.error_text?' '+m.error_text:''))+'</li>';
+  }).join('');
+  return '<div class="scope-banner"><strong>Association quarantined · '+esc(claim.native_id)+'</strong><br/>'+
+    'The Wang position is '+pos.offset+' arcsec from '+esc(pos.ceers)+'. Dibble keeps these records separate pending verification. No replacement match has been assigned.'+
+    '<details'+(expanded?' open':'')+'><summary>Excluded evidence · '+esc(claim.native_id)+'</summary>'+
+    'Wang Table 1 (RA, Dec in degrees) '+pos.ra+', '+pos.dec+'<br/>'+
+    'RC10 group '+esc(pos.ceers)+' (RA, Dec in degrees) '+esc(String(o.ra))+', '+esc(String(o.dec))+
+    '<ul>'+evidence+'</ul>Compilation claim '+esc(claim.claim_id)+' · Ref '+esc(claim.origin_reference_raw)+
+    (claim.native_id==='RUBIES-EGS-49140' ? '<br/>The compilation note cites 2024ApJ...968...38K for zphot.' : '')+
+    '<br/><a href="https://doi.org/10.3847/2041-8213/ad55f7" target="_blank" rel="noopener">Wang et al. (2024)</a> · '+
+    '<a href="sources/upstream/upstream_final.csv" download>Original evidence CSV</a></details></div>';
+}
+
 
 /* =============================================================================
- * Dibble Atlas v0.7.2 RC10 — canonical ownership (architecture consolidation)
+ * Dibble Atlas v0.7.2 RC10.2 — canonical ownership (architecture consolidation)
  * Home:           navigateHome / dibbleCanonicalRenderHome (renderHome delegates)
  * Domains/nav:    NAV + renderPrimaryNav / renderSectionTabs (no Workbench/Insight/Lab labels)
  * Explore menu:   btnExplore + exploreMenu items (domain-aligned)
@@ -1400,8 +3063,8 @@ const OBJECT_BY_ID = new Map(OBJECTS.map(object => [object.id, object]));
 
 window.dibbleRecountFreeze = function(){
   var exp = {masters:1207,claims:1954,S:39,P:996,L:172,z_disagree:268,id_review:350,independent_recurrence:5,measurements:2439,published:126,fields:6,preferred_redshift:0};
-  var objs = (typeof OBJECTS !== 'undefined' && Array.isArray(OBJECTS)) ? OBJECTS : null;
-  var measAll = (typeof MEAS !== 'undefined' && Array.isArray(MEAS)) ? MEAS : null;
+  var objs = RC10.objects;
+  var measAll = RC10.measurements;
   var meas = measAll ? measAll.filter(function(m){ return String(m && m.source || '').indexOf('published:') !== 0; }) : null;
   var pubMeas = measAll ? measAll.filter(function(m){ return String(m && m.source || '').indexOf('published:') === 0; }) : null;
   if (!objs) return {pass:false, fails:['OBJECTS missing'], tooltip:'Data snapshot check failed — OBJECTS missing from runtime.'};
@@ -1432,11 +3095,21 @@ window.dibbleRecountFreeze = function(){
     if (got[k] === undefined || got[k] === null) fails.push(k+' missing');
     else if (got[k] !== exp[k]) fails.push(k+':'+got[k]+'≠'+exp[k]);
   });
+  const projected = {
+    held: REVIEW.held.size, disputed: MEAS.filter(m=>m.method_disputed).length,
+    catalogue: MEAS.filter(m=>!m.source.startsWith('published:')).length,
+    papers: MEAS.filter(m=>m.source.startsWith('published:')).length,
+    disagreements: OBJECTS.filter(o=>o.z_disagree).length,
+    recurrence: OBJECTS.filter(o=>o.independent_recurrence).length
+  };
+  for (const [k,n] of Object.entries({held:2, disputed:17, catalogue:2435, papers:124, disagreements:266, recurrence:3})) {
+    if (projected[k]!==n) fails.push('Review '+k+' count mismatch');
+  }
   var pass = fails.length === 0;
   var tooltip = pass
-    ? 'Startup recount of embedded counts and recorded flags passed: 1,207 master objects, 1,954 claims, 2,439 catalogue redshifts, 126 published-paper values, 6 deep fields, evidence classes (S=39, P=996, L=172), recorded flags (z_disagree=268, id_review=350, independent_recurrence=5), and 0 preferred redshifts. Verifies embedded counts and recorded flags only (not a file checksum and not independent validation of published astronomy).'
+    ? 'Startup recount of embedded counts and recorded flags passed: 1,207 master objects, 1,954 claims, 2,439 catalogue redshifts, 126 published-paper values, 6 deep fields, evidence classes (S=39, P=996, L=172), recorded flags (z_disagree=268, id_review=350, independent_recurrence=5), and 0 preferred redshifts. Active comparisons exclude two associations (2,435 catalogue + 124 paper entries, 266 disagreement flags, 3 recurrence flags). 17 disputed or unverified types are excluded from spectroscopic selections. Checks counts and recorded flags only (not a file checksum and not independent validation of published astronomy).'
     : ('Data snapshot check failed — mismatched quantities: ' + fails.join('; ') + '.');
-  return {pass:pass, fails:fails, got:got, expected:exp, tooltip:tooltip};
+  return {pass:pass, fails:fails, got:got, projected:projected, expected:exp, tooltip:tooltip};
 };
 
 const MEAS = P.measurements || [];
@@ -1505,8 +3178,8 @@ const VIEWS = {
 const QUESTIONS = [
   {q:'Where are the spectroscopic anchors?', fn:()=>{STATE.ev='S';STATE.mode='insight';STATE.view='anchors'; document.getElementById('fEv').value='S';}},
   {q:'Which Akins gal vs QSO disagree most?', fn:()=>{STATE.mode='insight';STATE.view='akins';}},
-  {q:'Anatomy of the 268 z-disagreements?', fn:()=>{STATE.mode='insight';STATE.view='disagree';}},
-  {q:'Show the 5 independent-recurrence objects', fn:()=>{STATE.flag='indep';document.getElementById('fFlag').value='indep';STATE.mode='insight';STATE.view='lineage';}},
+  {q:'Anatomy of the 266 z-disagreements?', fn:()=>{STATE.mode='insight';STATE.view='disagree';}},
+  {q:'Show the 3 active recurrence flags', fn:()=>{STATE.flag='indep';document.getElementById('fFlag').value='indep';STATE.mode='insight';STATE.view='lineage';}},
   {q:'Which native-ID strings are real aliases?', fn:()=>{STATE.flag='distinct_alias';document.getElementById('fFlag').value='distinct_alias';STATE.mode='insight';STATE.view='mismatch';}},
   {q:'Identity matches still under review?', fn:()=>{STATE.flag='id_review';document.getElementById('fFlag').value='id_review';STATE.view='table';STATE.mode='workbench';}},
   {q:'How does CEERS differ from COSMOS-Web here?', fn:()=>{STATE.mode='insight';STATE.view='matrix';}},
@@ -1521,8 +3194,8 @@ window.GLOSSARY = {
   'source':'A published catalogue or work that contributed a claim (e.g. Akins 2025, Kokorev 2024, Kocevski 2025, Perger 2025). Distinct from a telescope, instrument, field or individual object.',
   'catalogue':'A published or released collection of source records and measurements. Not a telescope and not a sky survey footprint by itself.',
   'origin work':'Underlying publication a compilation claim points back to (especially for Perger).',
-  'independent recurrence':'Recorded census mark: multiple independent origin works support the object under frozen rules. Only 5 in this pilot. Multiple catalogue appearances alone are not automatic independent discovery.',
-  'restatement':'A later catalogue (often Perger) repeating the same underlying object, frequently with the same native ID string. Treat as repeated reporting, not extra independent evidence, unless lineage says otherwise.',
+  'independent recurrence':'Three recurrence flags remain after excluding two disputed associations. A flag alone cannot establish independent observations.',
+  'restatement':'A later report of an earlier result. An identifier or rounded value alone cannot establish reuse.',
   'S / P / L':'Evidence classes in this pilot: S = spectroscopic support; P = photometric primary selection; L = literature-only. Operational census labels, not universal rankings of scientific truth.',
   'S':'Evidence class: spectroscopically supported in this Dibble freeze. Not declared ground truth for every property of the object.',
   'P':'Evidence class: photometric primary selection in this Dibble freeze.',
@@ -1533,8 +3206,8 @@ window.GLOSSARY = {
   'photo-z':'Alias for photometric redshift.',
   'spectroscopic redshift':'A redshift derived from identifiable features in a spectrum. Often more secure than photometry alone, but not treated by Dibble as infallible ground truth for every case.',
   'spec-z':'Alias for spectroscopic redshift.',
-  'retained published redshift measurement':'A redshift value reported by a source catalogue or paper that Dibble preserves without automatically selecting a single preferred value. The census has 2,439 such measurements across 1,207 master objects.',
-  'redshift disagreement':'Recorded census mark that retained published redshift estimates conflict under frozen v0.7.3-provenance-R1 rules — not an Atlas invention. Agreement among estimates is evidence of consistency, not proof of correctness.',
+  'retained published redshift measurement':'A redshift value reported by a source catalogue or paper that Dibble preserves without automatically selecting a single preferred value. The embedded snapshot has 2,439 catalogue measurements across 1,207 master objects.',
+  'redshift disagreement':'Historical RC10 flag. The original rule is unavailable. Agreement among estimates is evidence of consistency, not proof of correctness.',
   'z span':'Display-only range over retained estimates (z_max − z_min). Not an uncertainty interval and not a preferred redshift.',
   'identity review':'Cross-catalogue identity remains ambiguous under frozen R4 rules.',
   'registry singleton':'No accepted cross-source identity link in this four-source pilot.',
@@ -1560,7 +3233,7 @@ window.GLOSSARY = {
   'Data snapshot verified':'This mark means the startup check verified the embedded counts and recorded flags in this page (1,207 master objects, 1,954 claims, 2,439 catalogue redshifts, 126 published-paper values, 6 deep fields, S/P/L classes, z_disagree, id_review, independent_recurrence, and 0 preferred redshifts). It checks those counts and recorded flags only — not a file checksum, and it does not decide whether the published science is right.',
   'master':'One object in this census, after the identity decisions already stored here. This page does not make a new match.',
   'id-rev':'Identity review. The stored records still leave open whether these catalogue rows are the same object.',
-  'z-dis':'Redshift disagreement. The stored redshift estimates for this object differ. That records a difference. It does not decide which value is right.',
+  'z-dis':'Historical RC10 flag. Original rule unavailable. See the separate numerical span.',
   'Census':'The full frozen set of 1,207 master objects in this pilot release.',
   'RA':'Right ascension — celestial longitude-like coordinate, usually in degrees in this Atlas (catalogue RA 0–360°).',
   'Dec':'Declination — celestial latitude-like coordinate in degrees (−90° to +90°).',
@@ -1881,7 +3554,7 @@ function displaySpan(o){
   return {lo: lo.toFixed(3), hi: hi.toFixed(3), loExact, hiExact, span: span.toFixed(3), loNum: lo, hiNum: hi, spanNum, n: rows.length};
 }
 function publishedSourceHtml(m){
-  if (String(m.source).indexOf('published:') !== 0) return esc(catalogueSourceLabel(m.source));
+  if (String(m.source).indexOf('published:') !== 0) return esc(catalogueSourceLabel(m.source)+(fieldNote(m)?' · '+fieldNote(m).note+' ('+fieldNote(m).status+')':'')+(isBound(m)?' · matches Akins P84':''));
   const bits = [esc(sourceLabel(m))];
   if (m.bibcode) bits.push(window.dibbleAdsLink ? window.dibbleAdsLink(m.bibcode) : esc(m.bibcode));
   if (m.error_text) bits.push(esc(m.error_text));
@@ -1899,18 +3572,19 @@ function renderDossier(){
   const ms=MEAS.filter(m=>m.object_id===o.id);
   el.innerHTML=`
     <h3 style="margin:0 0 6px;font-size:14px">${esc(objectDisplayLabel(o))}</h3>
+    ${reviewNotice(o)}
     <div>
       <span class="badge ${o.ev_code}">${o.ev_code}</span>
-      ${o.z_disagree?`<span class="badge flag" title="${escAttr(labelTip('z-dis'))}">z-dis</span>`:''}
+      ${o.z_disagree?`<span class="badge flag" title="${escAttr(labelTip('z-dis'))}">historical z flag</span>`:''}
       ${o.id_review?`<span class="badge flag" title="${escAttr(labelTip('id-rev'))}">id-review</span>`:''}
-      ${o.independent_recurrence?'<span class="badge flag">indep recurrence</span>':''}
+      ${o.independent_recurrence?'<span class="badge flag">recurrence unverified</span>':''}
       ${o.native_id_mismatch?'<span class="badge flag">nid≠ '+esc(o.native_mismatch_class||'')+'</span>':''}
     </div>
     <div class="kv">
       <div class="k" title="${escAttr(labelTip('master'))}">Master</div><div class="v">${esc(o.id)}</div>
       <div class="k">RA Dec</div><div class="v">${num(o.ra,5)}, ${num(o.dec,5)}</div>
       <div class="k">Field</div><div class="v">${esc(o.field_group||'')}</div>
-      <div class="k">Lineage</div><div class="v">${esc(o.evidence_lineage_role||'')}</div>
+      <div class="k">Lineage</div><div class="v">${esc(roleLabel(o.evidence_lineage_role)||'')}</div>
       <div class="k">Claims</div><div class="v">${o.n_claims||0}</div>
     </div>
     <div class="section"><h4>Source catalogue identities</h4>
@@ -1940,8 +3614,8 @@ function why(o){
   const spanInfo = displaySpan(o);
   if(spanInfo.n>=2) t.push(`${spanInfo.n} retained z estimates; display span ${spanInfo.span}.`);
   if(o.has_spec && o.z_disagree) t.push('Spectroscopic anchor also recorded for redshift disagreement.');
-  if(o.independent_recurrence) t.push('Independent recurrence under frozen rules.');
-  if(o.evidence_lineage_role==='primary_plus_restatement_same_native_id') t.push('Primary + Perger restatement with the same native ID (echo, not independent discovery).');
+  if(o.independent_recurrence) t.push('Historical recurrence · independence unverified.');
+  if(o.evidence_lineage_role==='primary_plus_restatement_same_native_id') t.push('Shared native ID. Measurement reuse unverified.');
   if(o.native_mismatch_class==='distinct_alias_or_name') t.push('Native-ID strings look like distinct aliases — worth manual check.');
   if(o.id_review) t.push('Identity review still open.');
   const ap=AKINS.find(a=>a.id===o.id);
@@ -2072,21 +3746,29 @@ function renderAkins(){
   ensureScopeBanner(
     document.getElementById('splitAkins'),
     'akinsScopeBanner',
-    `<strong>Working Set</strong> (${rows.length.toLocaleString('en-US')} pairs / ${wsArr.length.toLocaleString('en-US')} objects) · Colour = recorded census disagreement flag (separate from the difference between plotted estimates).`
+    `<strong>Working Set</strong> (${rows.length.toLocaleString('en-US')} pairs / ${wsArr.length.toLocaleString('en-US')} objects) · Colour = historical RC10 flag (separate from the difference between plotted estimates).`
   );
   scatterPairs('plotAkins', rows, 'Akins z_gal_med', 'Akins z_qso_med', 'Akins method comparison');
   const top=rows.slice().sort((a,b)=>b.abs_delta-a.abs_delta).slice(0,25);
-  document.getElementById('akinsTable').innerHTML=`<h4 style="margin:3px 0;font-size:12px;color:var(--muted)">Largest |z_gal − z_qso|</h4>
+  document.getElementById('akinsTable').innerHTML=`<h4 style="margin:3px 0;font-size:12px;color:var(--muted)">Alternative fits to shared photometry · largest |z_gal − z_qso|</h4>
     <table class="data"><thead><tr><th>Object</th><th>z_gal</th><th>z_qso</th><th>|Δ|</th><th>Field</th></tr></thead>
     <tbody>${top.map(r=>`<tr ${objectTableRowAttrs(r.id)}><td>${esc(objectDisplayLabelForId(r.id))}</td><td>${r.z_gal}</td><td>${r.z_qso}</td><td>${r.abs_delta.toFixed(3)}</td><td>${esc(r.field_group||'')}</td></tr>`).join('')}</tbody></table>`;
   document.querySelectorAll('#akinsTable tr[data-id]').forEach(tr=>tr.onclick=()=>selectObject(tr.dataset.id));
 }
 
+function pairAgreement(r,key){
+  const a=retainedMeasurementsFor(OBJECT_BY_ID.get(r.id)).find(m=>m.source==='perger2025'&&m.label==='zphot');
+  const compiled=key.endsWith('_vs_perger') && a && riverRow(a).z;
+  const suffix=compiled && isBound(a)?' · P84 vs median':'';
+  if(+r.z_gal===+r.z_qso)return 'Equal as stored'+suffix;
+  if(compiled && +compiled===+r.z_qso && riverSamePrecision(r.z_gal,compiled))return 'Rounded to '+riverDecimals(compiled)+' decimals'+suffix;
+  return 'Different'+suffix;
+}
 function renderPairs(){
   document.getElementById('explain-pairs').innerHTML=explainBox(
     'Explicit pairwise retained estimates in the active Working Set with a stated relationship. Sample size labelled. Dashed line is y=x. Point colour encodes whether the recorded census disagreement flag (z_disagree) is set or unset, which is separate from the difference between the plotted estimates.',
     'Independence of Perger vs primary when values/IDs match (often restatement). Do not read scatter as confirmation.'
-  )+`<div class="warning-box">Kocevski vs Perger is often an exact numeric restatement (many points sit on y=x). That is co-occurrence of numbers, not new evidence.</div>`;
+  )+`<div class="warning-box">Equality at stored precision cannot establish reuse. All 420 Akins-linked compilation values numerically match quasar P84. The 378 active Akins–Perger pairs compare medians with values matching an upper bound. Akins medians are fits to shared photometry.</div>`;
   const key=document.getElementById('pairSelect').value;
   const wsArr=filtered();
   const ws=new Set(wsArr.map(o=>o.id));
@@ -2103,8 +3785,8 @@ function renderPairs(){
   rows=rows.map(r=>({...r, z_gal:r.z_gal??r.z_a, z_qso:r.z_qso??r.z_b}));
   scatterPairs('plotPairs', rows, labels[0], labels[1], key);
   const top=rows.slice().sort((a,b)=>b.abs_delta-a.abs_delta).slice(0,20);
-  document.getElementById('pairsTable').innerHTML=`<table class="data"><thead><tr><th>Object</th><th>${esc(labels[0])}</th><th>${esc(labels[1])}</th><th>|Δ|</th><th>same?</th></tr></thead>
-    <tbody>${top.map(r=>`<tr ${objectTableRowAttrs(r.id)}><td>${esc(objectDisplayLabelForId(r.id))}</td><td>${r.z_gal}</td><td>${r.z_qso}</td><td>${(r.abs_delta).toFixed(3)}</td><td>${r.same_value?'yes':''}</td></tr>`).join('')}</tbody></table>`;
+  document.getElementById('pairsTable').innerHTML=`<table class="data"><thead><tr><th>Object</th><th>${esc(labels[0])}</th><th>${esc(labels[1])}</th><th>|Δ|</th><th>Numerical match</th></tr></thead>
+    <tbody>${top.map(r=>`<tr ${objectTableRowAttrs(r.id)}><td>${esc(objectDisplayLabelForId(r.id))}</td><td>${r.z_gal}</td><td>${r.z_qso}</td><td>${(r.abs_delta).toFixed(3)}</td><td>${pairAgreement(r,key)}</td></tr>`).join('')}</tbody></table>`;
   document.querySelectorAll('#pairsTable tr[data-id]').forEach(tr=>tr.onclick=()=>selectObject(tr.dataset.id));
   requestAnimationFrame(()=>{ try { const gd=document.getElementById('plotPairs'); if(gd) Plotly.Plots.resize(gd); } catch(e){} window.dispatchEvent(new Event('dibble-resize')); });
 }
@@ -2117,22 +3799,22 @@ function renderDisagree(){
   const ws=new Set(wsArr.map(o=>o.id));
   const recs=(DIS.records||[]).filter(r=>ws.has(r.id));
   el.innerHTML=`
-    ${explainBox('How the 268 redshift-disagreement flags break down by transparent measurement structure (exclusive primary category).',
+    ${explainBox('Historical categories for 266 active RC10 flags. Categories preserve original method labels, including any under review.',
       'A single physical cause, completeness-corrected rates, or which estimate is true.')}
-    <div class="scope-banner"><strong>Scope:</strong> Summary cards show the full-census breakdown (268 flagged objects across 1,207 masters); table rows below show the active Working Set (${recs.length.toLocaleString('en-US')} matching flagged objects from ${wsArr.length.toLocaleString('en-US')} of ${OBJECTS.length.toLocaleString('en-US')}).</div>
+    <div class="scope-banner"><strong>Scope:</strong> The historical rule is unavailable. A span ≥ 0.5 occurs in 376 catalogue-only records or 378 including papers. Omitting only the 420 Perger entries matching the Akins quasar upper bound leaves 142. This sensitivity check carries no significance level. Summary cards show the full-census breakdown (266 flagged objects across 1,207 masters); table rows below show the active Working Set (${recs.length.toLocaleString('en-US')} matching flagged objects from ${wsArr.length.toLocaleString('en-US')} of ${OBJECTS.length.toLocaleString('en-US')}).</div>
     <div class="home-grid">
       ${Object.entries(counts).map(([k,v])=>`<div class="stat-card" data-cat="${escAttr(k)}"><div class="n">${v}</div><div class="l">${esc(k)}</div></div>`).join('')}
     </div>
     <div class="info-box">${Object.entries(defs).map(([k,v])=>`<div style="margin:4px 0"><strong>${esc(k)}</strong> — ${esc(v)}</div>`).join('')}</div>
     <div id="disSub"></div>`;
   function showCat(cat){
-    const sub=recs.filter(r=>!cat||r.primary_category===cat).sort((a,b)=>(b.span||0)-(a.span||0)).slice(0,40);
+    const sub=recs.filter(r=>!cat||r.primary_category===cat).map(r=>({...r,span:displaySpan(OBJECT_BY_ID.get(r.id)).spanNum})).sort((a,b)=>(b.span||0)-(a.span||0)).slice(0,40);
     document.getElementById('disSub').innerHTML=`<h4 style="color:var(--muted);font-size:12px">${cat||'all'} · showing ${sub.length} in active Working Set</h4>
       <table class="data disagreement-table"><thead><tr><th scope="col">Object</th><th scope="col">Category</th>
       <th scope="col" class="dis-number" data-sort-type="num" title="Highest minus lowest retained redshift">Retained z span (display)</th>
-      <th scope="col" class="dis-number" data-sort-type="num">gal−qso</th><th scope="col">Field</th></tr></thead>
+      <th scope="col" class="dis-number" data-sort-type="num">|gal−qso|</th><th scope="col">Field</th></tr></thead>
       <tbody>${sub.map(r=>`<tr ${objectTableRowAttrs(r.id)}><td>${esc(objectDisplayLabelForId(r.id))}</td><td>${esc(r.primary_category)}</td>
-        <td class="dis-number">${r.span!=null?r.span.toFixed(2):'—'}</td><td class="dis-number">${r.gal_qso_delta!=null?r.gal_qso_delta.toFixed(2):'—'}</td>
+        <td class="dis-number">${r.span!=null?r.span.toFixed(2):'—'}</td><td class="dis-number">${r.gal_qso_delta!=null?Math.abs(r.gal_qso_delta).toFixed(2):'—'}</td>
         <td>${esc(r.field_group||'')}</td></tr>`).join('')}</tbody></table>`;
     document.querySelectorAll('#disSub tr[data-id]').forEach(tr=>tr.onclick=()=>selectObject(tr.dataset.id));
   }
@@ -2153,7 +3835,7 @@ function renderAnchors(){
     <table class="data"><thead><tr><th>Object</th><th>Field</th><th>spec z</th><th>max |phot−spec|</th><th>Flags</th><th>Native IDs</th></tr></thead>
     <tbody>${rows.map(a=>{
       const nat=(a.native_identities||[]).map(n=>n.native_id).join(' · ');
-      const flags=[a.z_disagree?`<span title="${escAttr(labelTip('z-dis'))}">z-dis</span>`:null,a.id_review?`<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>`:null,a.independent_recurrence?'indep':null].filter(Boolean).join(', ');
+      const flags=[a.z_disagree?`<span title="${escAttr(labelTip('z-dis'))}">historical z flag</span>`:null,a.id_review?`<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>`:null,a.independent_recurrence?'indep':null].filter(Boolean).join(', ');
       const sz=Array.isArray(a.spec_z)?a.spec_z.join(', '):a.spec_z;
       return `<tr ${objectTableRowAttrs(a.id)}><td>${esc(objectDisplayLabelForId(a.id))}</td><td>${esc(a.field_group||'')}</td>
         <td>${esc(String(sz))}</td><td>${a.max_phot_spec_abs_delta!=null?a.max_phot_spec_abs_delta.toFixed(3):'—'}</td>
@@ -2173,22 +3855,22 @@ function renderLineage(){
   const indepWs=wsCounts.independent_recurrence||0;
   const indepFull=LINEAGE_COUNTS.independent_recurrence||0;
   el.innerHTML=`
-    ${explainBox('Whether multi-source appearance is the same underlying catalogue rock (often restated) or independent recurrence under Dibble rules.',
+    ${explainBox('Historical record groupings. Matching identifiers or rounded redshifts do not establish measurement reuse or observational independence.',
       'Scientific confirmation by multiple teams beyond what the frozen provenance flags encode.')}
     <div class="scope-banner" id="lineageScopeBanner"><strong>Scope: Active Working Set</strong> (${wsObjs.length.toLocaleString('en-US')} of ${OBJECTS.length.toLocaleString('en-US')} objects). Both the role counts and the table rows below reflect the active Working Set.</div>
     <div class="home-grid">
-      ${roleKeys.map(k=>`<div class="stat-card" data-role="${escAttr(k)}"><div class="n">${wsCounts[k].toLocaleString('en-US')}</div><div class="l">${esc(k)}</div></div>`).join('')}
+      ${roleKeys.map(k=>`<div class="stat-card" data-role="${escAttr(k)}"><div class="n">${wsCounts[k].toLocaleString('en-US')}</div><div class="l">${esc(roleLabel(k))}</div></div>`).join('')}
     </div>
-    <div class="info-box"><strong>independent_recurrence (${indepWs} in Working Set; ${indepFull} in full census)</strong> is the only class Dibble treats as independent multi-origin support in this pilot. Primary+Perger with the same native ID is an echo.</div>
+    <div class="info-box"><strong>independent_recurrence (${indepWs} in Working Set; ${indepFull} in full census)</strong> counts active RC10 flags. Two associations are quarantined. Flags alone cannot establish observational independence.</div>
     <div id="linSub"></div>`;
   function show(role){
     const allSub = role==='independent_recurrence'
       ? wsObjs.filter(o=>!!o.independent_recurrence)
       : wsObjs.filter(o=>!role||o.evidence_lineage_role===role);
     const sub=allSub.slice(0,50);
-    document.getElementById('linSub').innerHTML=`<h4 style="color:var(--muted);font-size:12px;margin:8px 0 4px">${esc(role||'all')} · ${allSub.length.toLocaleString('en-US')} matching object(s) in active Working Set${allSub.length>50?' (showing first 50)':''}</h4>
+    document.getElementById('linSub').innerHTML=`<h4 style="color:var(--muted);font-size:12px;margin:8px 0 4px">${esc(roleLabel(role)||'all')} · ${allSub.length.toLocaleString('en-US')} matching object(s) in active Working Set${allSub.length>50?' (showing first 50)':''}</h4>
       <table class="data"><thead><tr><th>Object</th><th>Role</th><th>Catalogue sources</th><th>Origins</th></tr></thead>
-      <tbody>${sub.map(o=>`<tr ${objectTableRowAttrs(o.id)}><td>${esc(objectDisplayLabel(o))}</td><td>${esc(o.evidence_lineage_role||'')}</td>
+      <tbody>${sub.map(o=>`<tr ${objectTableRowAttrs(o.id)}><td>${esc(objectDisplayLabel(o))}</td><td>${esc(roleLabel(o.evidence_lineage_role)||'')}</td>
         <td>${esc(objectCatalogueSources(o))}</td><td>${esc(o.origins||'')}</td></tr>`).join('')}</tbody></table>` +
       (allSub.length===0 ? '<div class="info-box" style="margin-top:6px">No matching objects in the active Working Set for this lineage role.</div>' : '');
     document.querySelectorAll('#linSub tr[data-id]').forEach(tr=>tr.onclick=()=>selectObject(tr.dataset.id));
@@ -2205,9 +3887,9 @@ function renderMismatch(){
   const ws=new Set(wsArr.map(o=>o.id));
   const wsMatches=(MM.records||[]).filter(r=>ws.has(r.id));
   el.innerHTML=`
-    ${explainBox('Transparent string classes for the 172 masters whose linked sources disagree on native-ID text. Originals are never rewritten.',
+    ${explainBox('Transparent string classes for the 170 masters whose linked sources disagree on native-ID text. Originals are never rewritten.',
       'That formatting-only cases are errors, or that distinct aliases are wrong matches — only that they warrant a look.')}
-    <div class="scope-banner"><strong>Scope:</strong> Summary cards show the full-census breakdown (172 objects across 1,207 masters); table rows below show the active Working Set (${wsMatches.length.toLocaleString('en-US')} matching objects from ${wsArr.length.toLocaleString('en-US')} of ${OBJECTS.length.toLocaleString('en-US')}).</div>
+    <div class="scope-banner"><strong>Scope:</strong> Summary cards show the full-census breakdown (170 objects across 1,207 masters); table rows below show the active Working Set (${wsMatches.length.toLocaleString('en-US')} matching objects from ${wsArr.length.toLocaleString('en-US')} of ${OBJECTS.length.toLocaleString('en-US')}).</div>
     <div class="home-grid">${Object.entries(counts).map(([k,v])=>`<div class="stat-card" data-cls="${escAttr(k)}"><div class="n">${v}</div><div class="l">${esc(k)}</div></div>`).join('')}</div>
     <div class="info-box">${Object.entries(defs).map(([k,v])=>`<div><strong>${esc(k)}</strong> — ${esc(v)}</div>`).join('')}</div>
     <div id="mmSub"></div>`;
@@ -2300,14 +3982,14 @@ function renderCompare(){
         <div class="k">Native</div><div class="v">${(o.native_identities||[]).map(n=>esc(n.source_id)+':'+esc(n.native_id)).join('<br/>')}</div>
         <div class="k">Field</div><div class="v">${esc(o.field_group||'')}</div>
         <div class="k">Evidence</div><div class="v">${o.ev_code}</div>
-        <div class="k">Lineage</div><div class="v">${esc(o.evidence_lineage_role||'')}</div>
-        <div class="k">Flags</div><div class="v">${[o.z_disagree?`<span title="${escAttr(labelTip('z-dis'))}">z-dis</span>`:null,o.id_review?`<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>`:null,o.independent_recurrence?'indep':null].filter(Boolean).join(', ')||'—'}</div>
+        <div class="k">Lineage</div><div class="v">${esc(roleLabel(o.evidence_lineage_role)||'')}</div>
+        <div class="k">Flags</div><div class="v">${[o.z_disagree?`<span title="${escAttr(labelTip('z-dis'))}">historical z flag</span>`:null,o.id_review?`<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>`:null,o.independent_recurrence?'indep':null].filter(Boolean).join(', ')||'—'}</div>
         <div class="k">Retained z range</div><div class="v">${sp.n ? `${sp.lo} → ${sp.hi} (exact ${esc(sp.loExact)} to ${esc(sp.hiExact)}; span ${sp.span}; n=${sp.n})` : '—'}</div>
         <div class="k">Catalogue sources</div><div class="v">${esc(objectCatalogueSources(o))}</div>
         <div class="k">Origins</div><div class="v">${esc(o.origins||'')}</div>
       </div>
       <table class="data"><thead><tr><th>z</th><th>label</th><th>source</th></tr></thead>
-      <tbody>${ms.map(m=>`<tr><td>${esc(String(m.z_text||m.z))}</td><td>${esc(m.label)}</td><td>${publishedSourceHtml(m)}</td></tr>`).join('')}</tbody></table>
+      <tbody>${ms.map(m=>`<tr><td>${esc(String(m.z_text||m.z))}</td><td>${esc(m.method_disputed?'zspec · disputed type':m.label)}</td><td>${publishedSourceHtml(m)}</td></tr>`).join('')}</tbody></table>
     </div>`;
   }
   el.innerHTML=`${explainBox('Side-by-side structural comparison of two researcher-chosen masters.','Automatic similarity or ranking.')}
@@ -2320,19 +4002,19 @@ function renderUncertainty(){
   const cells={};
   function key(o){
     const idb=o.id_review?'review':(o.registry_singleton?'singleton':'linked');
-    const zb=o.has_spec?(o.z_disagree?'spec+zdis':'spec_clean'):(o.z_disagree?'phot_zdis':'phot_ok');
+    const zb=o.has_spec?(o.z_disagree?'S flagged':'S unflagged'):(o.z_disagree?'P/L flagged':'P/L unflagged');
     return idb+'|'+zb;
   }
   OBJECTS.forEach(o=>{const k=key(o);cells[k]=(cells[k]||0)+1;});
   const idRows=['linked','singleton','review'];
-  const zCols=['phot_ok','phot_zdis','spec_clean','spec+zdis'];
+  const zCols=['P/L unflagged','P/L flagged','S unflagged','S flagged'];
   el.innerHTML=`
     ${explainBox('Counts of masters by identity bucket × redshift-complexity bucket. Separate axes — no composite “confidence” score.',
       'A priority ranking or probability of being a true LRD.')}
     <div class="scope-banner"><strong>Scope: Full census reference</strong> (all ${OBJECTS.length.toLocaleString('en-US')} master objects; independent of Working Set filters).</div>
     <table class="data"><thead><tr><th>identity \\ z</th>${zCols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
     <tbody>${idRows.map(r=>`<tr><td>${r}</td>${zCols.map(c=>`<td>${cells[r+'|'+c]||0}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <div class="info-box">Grok addition: exposes clean-vs-messy combinations without collapsing them into one number.</div>`;
+    <div class="info-box">Columns use historical evidence classes and the RC10 redshift flag. Unflagged records may still have large spans.</div>`;
 }
 
 function renderSky(){
@@ -2439,7 +4121,7 @@ function objTableSortValue(o, col){
     const lo = displaySpan(o).loNum;
     return Number.isFinite(lo) ? lo : -Infinity;
   }
-  if (col === 'lineage') return String((o.evidence_lineage_role || '').replace(/_/g, ' '));
+  if (col === 'lineage') return String(roleLabel(o.evidence_lineage_role || ''));
   if (col === 'flags') return objTableFlagsText(o);
   return '';
 }
@@ -2527,12 +4209,12 @@ function renderTable(focusSortKey){
     const sp = displaySpan(o);
     const rangeTxt = sp.n ? (sp.lo + ' → ' + sp.hi) : '—';
     const rangeTip = sp.n ? ('Exact retained range: ' + sp.loExact + ' to ' + sp.hiExact + ' (' + sp.n + ' retained values, rounded to 3 decimals for display)') : 'No retained redshifts';
-    const flags = [o.z_disagree ? `<span title="${escAttr(labelTip('z-dis'))}">z-dis</span>` : null, o.id_review ? `<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>` : null, o.native_id_mismatch ? 'nid≠' : null, o.independent_recurrence ? 'indep' : null].filter(Boolean).join(',');
+    const flags = [o.z_disagree ? `<span title="${escAttr(labelTip('z-dis'))}">historical z flag</span>` : null, o.id_review ? `<span title="${escAttr(labelTip('id-rev'))}">id-rev</span>` : null, o.native_id_mismatch ? 'nid≠' : null, o.independent_recurrence ? 'indep' : null].filter(Boolean).join(',');
     const label = objectDisplayLabel(o);
     return `<tr ${objectTableRowAttrs(o.id)}><td><button type="button" class="table-row-open" data-open-id="${escAttr(o.id)}" aria-label="Open ${escAttr(label)}">${esc(label)}</button></td>
       <td>${esc(objectCatalogueSources(o))}</td>
       <td style="font-family:var(--mono);font-size:10px">${esc(o.id)}</td><td>${esc(o.field_group || '')}</td><td>${o.ev_code}</td>
-      <td>${sp.n}</td><td title="${escAttr(rangeTip)}" data-z-lo="${escAttr(sp.loExact)}" data-z-hi="${escAttr(sp.hiExact)}">${esc(rangeTxt)}</td><td style="font-size:10px">${esc((o.evidence_lineage_role || '').replace(/_/g, ' '))}</td><td>${flags}</td></tr>`;
+      <td>${sp.n}</td><td title="${escAttr(rangeTip)}" data-z-lo="${escAttr(sp.loExact)}" data-z-hi="${escAttr(sp.hiExact)}">${esc(rangeTxt)}</td><td style="font-size:10px">${esc(roleLabel(o.evidence_lineage_role || ''))}</td><td>${flags}</td></tr>`;
   }).join('');
   document.querySelectorAll('#objTable tr[data-id]').forEach(tr => tr.onclick = () => selectObject(tr.dataset.id));
   document.querySelectorAll('#objTable button.table-row-open').forEach(btn => {
@@ -2618,8 +4300,8 @@ function riverColumn(source, label){
     'akins2025|z_gal_med': {column:'zGal', phrase:'Akins galaxy fit, median redshift', table:'Table 1'},
     'akins2025|z_qso_med': {column:'zQSO', phrase:'Akins quasar fit, median redshift', table:'Table 1'},
     'kokorev2024|z_phot': {column:'z_phot', phrase:'Kokorev photometric redshift'},
-    'kocevski2025|z_phot': {column:'z_phot', phrase:'Kocevski photometric redshift'},
-    'kocevski2025|z_spec': {column:'z_spec', phrase:'Kocevski spectroscopic redshift'},
+    'kocevski2025|z_phot': {column:'zbest (zflag 1)', phrase:'Kocevski photometric redshift'},
+    'kocevski2025|z_spec': {column:'zbest (zflag 2)', phrase:'Kocevski spectroscopic redshift'},
     'perger2025|zphot': {column:'zphot', phrase:"Perger's compiled redshift"},
     'perger2025|zspec': {column:'zspec', phrase:"Perger's compiled spectroscopic redshift"}
   };
@@ -2676,8 +4358,8 @@ function riverSlots(row){
     return [row.z && {value:row.z, which:"Kokorev's published column z_phot"}, row.lo && {value:row.lo, which:"Kokorev's published column z_phot16"}, row.hi && {value:row.hi, which:"Kokorev's published column z_phot84"}].filter(Boolean);
   }
   if (row.source === 'kocevski2025') {
-    const column = row.label === 'z_spec' ? 'z_spec' : 'z_phot';
-    return row.z ? [{value:row.z, which:"Kocevski's published column " + column}] : [];
+    const column = row.label === 'z_spec' ? 'Table 3 zflag 2' : 'Table 3 zflag 1';
+    return row.z ? [{value:row.z, which:"Kocevski zbest (" + column + ")" }] : [];
   }
   return [];
 }
@@ -2695,7 +4377,7 @@ function riverIndex(){
   return map;
 }
 function riverMatchLine(m, row){
-  if (!row || m.source !== 'perger2025') return '';
+  if (!row || m.source !== 'perger2025' || fieldNote(m)) return '';
   const source = riverCitedSource(row.under);
   if (!source) return '';
   const seen = {};
@@ -2712,7 +4394,7 @@ function riverMatchLine(m, row){
       if (riverSamePrecision(row.z, slot.value) && !hits.some(h => h.which === slot.which)) hits.push(slot);
     });
   });
-  if (!hits.length) return 'No exact match to a published column.';
+  if (!hits.length) return '';
   const names = hits.map(h => h.which);
   const body = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   const two = hits.every(h => /^\d+\.\d{2}$/.test(h.value));
@@ -2726,6 +4408,7 @@ function riverCatalogue(m, row){
     name = String(item.short).replace(/ \d{4}$/, '') + ' (' + item.journal + ' ' + item.volume + ', ' + item.page + ')';
   }
   let line = meta.table ? ('catalogue: ' + name + ', ' + meta.table + '; column ' + meta.column) : ('catalogue: ' + name + ', column ' + meta.column);
+  if(fieldNote(m)) return line+' · '+noteText(fieldNote(m));
   if (row && row.under) line += '; ' + (window.dibbleCitePlain ? window.dibbleCitePlain(row.under, true) : ('cites ' + row.under));
   return line;
 }
@@ -2736,13 +4419,17 @@ function dibbleRiverTip(m, obj){
   const under = riverPaper(row.upaper);
   const lines = [];
   if (obj) lines.push(objectDisplayLabel(obj));
-  let lead = meta.phrase + ' ' + shown;
-  if (row.under) lead += ', citing ' + (under ? under.short : row.under);
+  let lead = (m.method_disputed ? 'Disputed type · Perger reports zspec' : meta.phrase) + ' ' + shown;
+  if (row.under && !fieldNote(m)) lead += ', citing ' + (under ? under.short : row.under);
   lines.push(lead);
+  if(isBound(m)) lines.push(statistic(m));
+  if(m.source==='akins2025') lines.push('Alternative fits to the same photometry.');
+  if(outside(m)) lines.push('Estimate outside published interval. Both are preserved.');
   if (row.lo && row.hi) lines.push('Range ' + row.lo + '\u2013' + row.hi + ' (16th\u201384th percentile)');
   if (row.zp && row.zp !== row.z) lines.push('Stored ' + row.z);
-  if (row.rel === 'compilation_same_value') lines.push("Same as a primary's best-fit value.");
-  if (row.rel === 'compilation_different_value') lines.push("Differs from the primary's best-fit values.");
+  if(m.object_id==='obj_d2114ecb19d16c' && +m.z===7.95)lines.push(statistic(m));
+  if (row.rel === 'compilation_same_value') lines.push("Matches a primary central estimate at the stored compilation precision. Reuse unverified.");
+  if (row.rel === 'compilation_different_value') lines.push("Differs from primary central estimates at stored precision.");
   const matched = riverMatchLine(m, row);
   if (matched) lines.push(matched);
   lines.push(riverCatalogue(m, row));
@@ -2755,7 +4442,7 @@ function dibbleRiverTip(m, obj){
     out.push(m.kind || m.label || '');
     if (m.paper_table_or_page) out.push(m.paper_table_or_page);
     if (m.object_id_in_paper) out.push('Object ' + m.object_id_in_paper);
-    out.push('Value transcribed from the published article.');
+    out.push('Value transcribed from the published article. '+statistic(m));
     return out.join('\n');
   }
   if (m.source === 'akins2025' && obj) {
@@ -2778,23 +4465,24 @@ function dibbleRiverError(ms){
     type:'data', symmetric:false, thickness:2.2, width:4, color:'#fff1a8',
     array: ms.map(m => {
       const row = riverRow(m);
-      if (!row || !row.hi) return 0;
+      if (!row || !row.hi || outside(m)) return 0;
       const z = Number(m.z), hi = Number(row.hi);
       return Number.isFinite(z) && Number.isFinite(hi) ? Math.max(0, hi - z) : 0;
     }),
     arrayminus: ms.map(m => {
       const row = riverRow(m);
-      if (!row || !row.lo) return 0;
+      if (!row || !row.lo || outside(m)) return 0;
       const z = Number(m.z), lo = Number(row.lo);
       return Number.isFinite(z) && Number.isFinite(lo) ? Math.max(0, z - lo) : 0;
     })
   };
 }
 function dibbleRiverMarkerTrace(ms, ys, objsById){
-  const tips = ms.map((m,i) => dibbleRiverTip(m, objsById[m.object_id]));
+  const positions=riverPositions(ms,ys);
+  const tips = ms.map((m,i) => dibbleRiverTip(m, objsById[m.object_id])+positions.labels[i]);
   return {
     type:'scatter', mode:'markers',
-    x: ms.map(m => m.z), y: ys, customdata: ms.map(m => m.object_id),
+    x: ms.map(m => m.z), y: positions.y, customdata: ms.map(m => m.object_id),
     hovertext: tips,
     hovertemplate: tips.map(t => t.split('\n').join('<br>') + '<extra></extra>'),
     error_x: dibbleRiverError(ms),
@@ -2810,7 +4498,7 @@ function dibbleRiverMarkerTrace(ms, ys, objsById){
 window.dibbleRiverMarkerTrace = dibbleRiverMarkerTrace;
 
 function renderRiver(){
-  document.getElementById('explain-river').innerHTML=explainBox('Each point is one retained published redshift; lines connect estimates for the same master.','A preferred redshift or that the midpoint is meaningful.');
+  document.getElementById('explain-river').innerHTML=explainBox('Entries share a registry record. Equal z values are separated vertically. Ranges can mix estimates, repeats and percentiles.','A preferred redshift or that the midpoint is meaningful.');
   const facet=document.getElementById('riverFacet').value;
   const maxN=parseInt(document.getElementById('riverMax').value,10)||80;
   let objs=filtered().filter(o=>displaySpan(o).n>=1);
@@ -2828,8 +4516,8 @@ function renderRiver(){
   const traces=[];
   const overview=objs.length>8;
   if(lineX.length) traces.push({type:'scatter',mode:'lines',x:lineX,y:lineY,line:{color:'rgba(148,163,184,0.35)',width:1},hoverinfo:'skip',showlegend:false});
-  traces.push(dibbleRiverMarkerTrace(ms, ys, byId));
-  Plotly.newPlot('plotRiver',traces,{paper_bgcolor:'#070b14',plot_bgcolor:'#070b14',margin:{t:36,r:24,b:48,l:overview?40:190}, height:Math.max(480, objs.length*22+80),
+  addRiverTraces(traces,ms,ys,byId);
+  Plotly.newPlot('plotRiver',traces,{paper_bgcolor:'#070b14',plot_bgcolor:'#070b14',margin:{t:36,r:24,b:48,l:overview?40:190}, height:Math.max(480, objs.length*40+80),
     xaxis:{title:'published z',color:'#8b9bb8',gridcolor:'#1e2a40'},
     yaxis:{tickvals:objs.map((_,i)=>i),ticktext:overview?[]:objs.map(o=>objectDisplayLabel(o).slice(0,28)),showticklabels:!overview,autorange:'reversed',color:'#8b9bb8',tickfont:{size:11}},
     title:{text:`River · ${objs.length} from active Working Set`,font:{color:'#e8eef8',size:13}},
@@ -2839,7 +4527,7 @@ function renderRiver(){
 }
 function renderZSpace(){
   document.getElementById('explain-zspace').innerHTML=explainBox(
-    'RA/Dec on the sky plane; radial axis is published redshift z. Multiple beads = multiple retained estimates on one sightline.',
+    'RA/Dec on the sky plane; radial axis is published redshift z. Coincident entries share one point. Hover for their sources.',
     'Settled physical distances (Mpc) or large-scale structure filaments.'
   );
   const specOnly=document.getElementById('z3dSpec').checked;
@@ -2851,7 +4539,7 @@ function renderZSpace(){
   let selectedSightline=null;
   objs.forEach(o=>{
     let ms=retainedMeasurementsFor(o);
-    if(specOnly) ms=ms.filter(m=>m.kind==='spectroscopic');
+    if(specOnly) ms=ms.filter(m=>!m.method_disputed && m.kind==='spectroscopic');
     const faded=isolate && STATE.selectedId && o.id!==STATE.selectedId;
     if(o.id===STATE.selectedId && ms.length>1){
       const redshifts=ms.map(m=>Number(m.z));
@@ -2863,7 +4551,7 @@ function renderZSpace(){
     ms.forEach(m=>{
       xs.push(Number(o.ra));ys.push(Number(o.dec));zs.push(m.z);
       cs.push(faded?'rgba(100,116,139,0.15)':(m.kind==='spectroscopic'?'#5eead4':EV_COLOR[o.ev_code]||'#fff'));
-      tx.push(`${objectDisplayLabel(o)}<br/>z=${m.z_text||m.z} (${m.kind} · ${sourceLabel(m)})`);cd.push(o.id);
+      tx.push(`${objectDisplayLabel(o)}<br/>z=${m.z_text||m.z} (${m.kind} · ${sourceLabel(m)})${coincident(ms,m)}`);cd.push(o.id);
     });
   });
   // sightline for selected
@@ -2905,7 +4593,7 @@ function populate(){
   });
 }
 function runAudit(){
-  const a=AUDIT;
+  const a=RC10.audit;
   const ok=a.master_objects===1207&&a.claims===1954&&a.S===39&&a.P===996&&a.L===172&&
     a.z_disagreements===268&&a.identity_review===350&&a.registry_singletons===460&&
     a.primary_singletons===288&&a.independent_recurrence===5&&a.parsed_redshift_measurements===2439;
@@ -2926,13 +4614,7 @@ document.querySelectorAll('.mode-tabs button').forEach(b=>b.onclick=()=>{
 });
 document.getElementById('fSearch').oninput=e=>{STATE.search=e.target.value.trim();sync();};
 /* btnReset replaced by Clear filters / Reset layout */
-document.getElementById('btnExport').onclick=()=>{
-  const data=filtered();
-  const cols=['id','human_label','ra','dec','field_group','ev_code','n_z','z_min','z_max','evidence_lineage_role','sources'];
-  const lines=[cols.join(',')].concat(data.map(o=>cols.map(c=>`"${String(o[c]??'').replace(/"/g,'""')}"`).join(',')));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
-  a.download='dibble_atlas_v04_working_set.csv';a.click();
-};
+document.getElementById('btnExport').onclick=()=>downloadSelection('working');
 document.getElementById('btnCompare').onclick=()=>{STATE.mode='insight';STATE.view='compare';sync();};
 document.getElementById('pairSelect').onchange=()=>{if(STATE.view==='pairs')renderPairs();};
 document.getElementById('riverFacet').onchange=()=>{if(STATE.view==='river')renderRiver();};
@@ -3152,12 +4834,12 @@ function renderTension(){
     'Uncertainty intervals or a preferred redshift.'
   );
   let packed=filtered().map(o=>({o:o, s:displaySpan(o)})).filter(x=>x.s.n>=2);
-  packed.sort((a,b)=>Number(b.s.span)-Number(a.s.span));
+  packed.sort((a,b)=>b.s.spanNum-a.s.spanNum);
   packed=packed.slice(0,60);
   const ys=packed.map((_,i)=>i);
-  const lx=[], ly=[]; packed.forEach((x,i)=>{lx.push(Number(x.s.lo), Number(x.s.hi), null); ly.push(i,i,null);});
+  const lx=[], ly=[]; packed.forEach((x,i)=>{lx.push(x.s.loNum, x.s.hiNum, null); ly.push(i,i,null);});
   const mx=[],my=[],mt=[],mc=[];
-  packed.forEach((x,i)=>{MEAS.filter(m=>m.object_id===x.o.id).forEach(m=>{mx.push(m.z);my.push(i);mt.push(sourceLabel(m)+' '+m.label+'='+(m.z_text||m.z));mc.push(x.o.id);});});
+  packed.forEach((x,i)=>{MEAS.filter(m=>m.object_id===x.o.id).forEach(m=>{mx.push(m.z);my.push(i);mt.push(sourceLabel(m)+' '+(m.method_disputed?'zspec · disputed type':m.label)+'='+(m.z_text||m.z)+coincident(retainedMeasurementsFor(x.o),m));mc.push(x.o.id);});});
   let objs=packed.map(x=>x.o);
   Plotly.newPlot('plotTension',[
     {type:'scatter',mode:'lines',x:lx,y:ly,line:{color:'rgba(148,163,184,0.5)',width:2},hoverinfo:'skip',showlegend:false},
@@ -3182,7 +4864,7 @@ function renderPortraits(){
       return `<div class="door" data-field="${escAttr(fp.field_group)}">
         <span class="door-title">${esc(fp.field_group)}</span>
         <span class="door-num">${fp.n}</span>
-        <span class="door-blurb">S ${s} · P ${p} · L ${l}<br/><span title="${escAttr(labelTip('z-dis'))}">z-dis ${(fp.frac_z_disagree*100||0).toFixed(0)}%</span> · <span title="${escAttr(labelTip('id-rev'))}">id-rev ${(fp.frac_id_review*100||0).toFixed(0)}%</span></span>
+        <span class="door-blurb">S ${s} · P ${p} · L ${l}<br/><span title="${escAttr(labelTip('z-dis'))}">historical z flag ${(fp.frac_z_disagree*100||0).toFixed(0)}%</span> · <span title="${escAttr(labelTip('id-rev'))}">id-rev ${(fp.frac_id_review*100||0).toFixed(0)}%</span></span>
       </div>`;
     }).join('')}</div>`;
   el.querySelectorAll('[data-field]').forEach(d=>d.onclick=()=>{
@@ -3247,9 +4929,9 @@ function renderAbout(){
     </ul>
     <h2 style="margin-top:22px">Version</h2>
     <p style="color:var(--muted);line-height:1.55;max-width:640px">
-      <strong>Application / UI:</strong> v0.7.2 RC10<br/>
+      <strong>Application / UI:</strong> v0.7.2 RC10.2<br/>
       <strong>Frozen provenance engine / rules:</strong> v0.7.3-provenance-R1<br/>
-      Payload audit: masters ${AUDIT.master_objects} · claims ${AUDIT.claims} · S ${AUDIT.S} / P ${AUDIT.P} / L ${AUDIT.L}
+      Active records: masters ${AUDIT.master_objects} · claims ${AUDIT.claims} · S ${AUDIT.S} / P ${AUDIT.P} / L ${AUDIT.L}
     </p>
   `;
 }
@@ -3431,7 +5113,7 @@ Whitelist ids: ${Object.keys(SAFE).join(', ')}.`;
           <input id="aiModel" value="grok-4.7" aria-label="Grok model id" style="flex:1"/>
         </div>
         <div class="row">
-          <input type="password" id="aiKey" placeholder="API key (not embedded in HTML)" style="flex:1"/>
+          <input type="password" id="aiKey" autocomplete="off" placeholder="API key (not embedded in HTML)" style="flex:1"/>
           <label style="font-size:10px;color:var(--dim)"><input type="checkbox" id="aiRemember"/> remember key in localStorage</label>
           <button type="button" class="action" id="aiForget">Forget key</button>
         </div>
@@ -3441,7 +5123,7 @@ Whitelist ids: ${Object.keys(SAFE).join(', ')}.`;
           <button type="button" class="action" id="aiClear">Clear conversation</button>
           <label style="font-size:10px;color:var(--dim)"><input type="checkbox" id="aiInclObj"/> include selected object</label>
         </div>
-        <div class="ai-warn">Keys stay in this browser only if you opt in. Never commit keys. Prefer a proxy for any shared deployment. Science mode uses general model knowledge and is labelled as outside the frozen evidence layer.</div>
+        <div class="ai-warn">Send transmits your key to xAI for authentication along with your prompt and view. Remember stores the key in this browser until you untick it or choose Forget key.</div>
       </div>`;
     document.body.appendChild(back); document.body.appendChild(panel);
   }
@@ -3719,12 +5401,12 @@ const DIBBLE_KB = {
   recurrence: {
     tags: ['independent recurrence','restatement','same rock','echo','singleton'],
     title: 'Recurrence and restatement',
-    text: 'Independent recurrence means multiple primary-line sources support the same master under frozen rules (rare; five in this freeze). Restatement means repeated appearance that should not be treated as independent discovery (e.g. primary+Perger co-occurrence patterns). Registry singleton / primary singleton are structural counts in the freeze, not quality scores.'
+    text: 'Three recorded recurrence flags remain in the comparison set. Two associations are quarantined. Restatement means repeated appearance that should not be treated as independent discovery (e.g. primary+Perger co-occurrence patterns). Registry singleton / primary singleton are structural counts in the freeze, not quality scores.'
   },
   redshift: {
     tags: ['redshift','z','preferred','measurement','disagreement','z-span','photometric redshift','spectroscopic redshift'],
     title: 'Redshifts',
-    text: 'Dibble retains published redshift measurements and never chooses a preferred redshift. Redshift disagreement flags structural conflict among retained estimates. z-span is a display-only range from retained published values, not a formal uncertainty interval. Photometric vs spectroscopic labels follow source fields when present; Dibble does not re-classify spectra.'
+    text: 'Dibble retains published redshift measurements and never chooses a preferred redshift. The RC10 redshift flag is historical. Its original rule is unavailable. z-span is a display-only range from retained published values, not a formal uncertainty interval. Photometric vs spectroscopic labels follow source fields when present; Dibble does not re-classify spectra.'
   },
   anchors: {
     tags: ['anchor','spectroscopic anchor'],
@@ -4304,7 +5986,7 @@ function raWrapNote(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — usability + research continuity ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — usability + research continuity ===== */
 (function v06(){
   const TRAY_KEY = 'dibble_v06_research_tray';
   const EXPLAIN_KEY = 'dibble_v06_explain_open';
@@ -4328,6 +6010,7 @@ function raWrapNote(){
   function trayAdd(id, status, note){
     const o = OBJECTS.find(x => x.id === id);
     if (!o) return;
+    if(trayHas(id) && !note && (!status || status==='Interesting'))return;
     let arr = loadTray().filter(t => t.id !== id);
     arr.unshift({
       id: o.id,
@@ -4485,12 +6168,12 @@ function raWrapNote(){
     'S': 'Spectroscopically supported in this Dibble freeze — not a universal truth ranking.',
     'P': 'Photometric primary selection in this Dibble freeze.',
     'L': 'Literature-only in this pilot census.',
-    'z disagreement': 'Structural conflict among retained published redshift estimates; Dibble does not pick a preferred z.',
+    'historical z flag': 'Historical RC10 flag. The original rule is unavailable.',
     'native ID': 'Original catalogue identifier as published — not silently normalised.',
     'field_group': 'Display clustering label in the freeze; can blend sky region and programme identity.',
     'spectroscopic anchor': 'S-class subset used as a structural reference room — not declared ground truth for all properties.',
     'restatement': 'Repeated catalogue appearance that should not be treated as independent discovery.',
-    'independent recurrence': 'Multiple primary-line sources support the same master under frozen rules (rare in this freeze).'
+    'independent recurrence': 'Recorded recurrence alone cannot establish independent observations.'
   };
   function tipSpan(term, label){
     const t = TERM_TIPS[term] || '';
@@ -4509,7 +6192,7 @@ function raWrapNote(){
       if (crit.sameField && o.field_group && o.field_group === seed.field_group) why.push(o.field_group);
       if (crit.sameEv && o.ev_code && o.ev_code === seed.ev_code) why.push(o.ev_code + ' evidence');
       if (crit.sameSpec && !!o.has_spec === !!seed.has_spec) why.push(seed.has_spec ? 'spectroscopic' : 'no spectrum');
-      if (crit.sameZDis && !!o.z_disagree === !!seed.z_disagree && seed.z_disagree) why.push('z disagreement');
+      if (crit.sameZDis && !!o.z_disagree === !!seed.z_disagree && seed.z_disagree) why.push('historical z flag');
       if (crit.similarZ && seed.z_min != null && o.z_min != null) {
         const sm = 0.5 * ((seed.z_min||0) + (seed.z_max||seed.z_min||0));
         const om = 0.5 * ((o.z_min||0) + (o.z_max||o.z_min||0));
@@ -4519,7 +6202,7 @@ function raWrapNote(){
         if (Math.abs((seed.z_span||0) - (o.z_span||0)) <= 0.3) why.push('similar z-span');
       }
       if (crit.sameLineage && o.evidence_lineage_role && o.evidence_lineage_role === seed.evidence_lineage_role)
-        why.push(seed.evidence_lineage_role);
+        why.push(roleLabel(seed.evidence_lineage_role));
       if (why.length >= (crit.minWhy || 2)) {
         out.push({o, why});
       }
@@ -4590,7 +6273,7 @@ function raWrapNote(){
     el.innerHTML = `
       <h2 style="margin-top:0">Research Tray <span style="font-weight:400;color:var(--dim);font-size:13px">${arr.length} saved</span></h2>
       <p style="color:var(--muted);font-size:12px">Local to this browser only. Does not alter frozen census data.</p>
-      <table class="data" id="trayTable"><thead><tr>
+      <button type="button" class="action" id="trayCSV">Tray CSV</button><table class="data" id="trayTable"><thead><tr>
         <th data-sort="label">Object</th><th data-sort="id">Master ID</th><th data-sort="field">Field</th>
         <th data-sort="ev">Ev</th><th data-sort="status">Status</th><th>Note</th><th>Actions</th>
       </tr></thead><tbody>
@@ -4630,6 +6313,7 @@ function raWrapNote(){
       });
     });
     el.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => dibbleCopyObjectRef(b.dataset.copy));
+    el.querySelector('#trayCSV').onclick=()=>downloadSelection('tray');
     el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { trayRemove(b.dataset.rm); renderTray(); });
     el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { STATE.compareA = b.dataset.a; STATE.view = 'compare'; STATE.mode = 'insight'; sync(); });
     el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { STATE.compareB = b.dataset.b; STATE.view = 'compare'; STATE.mode = 'insight'; sync(); });
@@ -4700,10 +6384,14 @@ function raWrapNote(){
     }
     function fmtMeasList(ms){
       if (!ms.length) return '—';
-      return ms.map(m => `${m.z_text || m.z} (${m.label || m.kind || 'z'}; ${sourceLabel(m)})`).join('; ');
+      return ms.map(m => `${m.z_text || m.z} (${m.method_disputed ? 'zspec · disputed type' : m.label || m.kind || 'z'}; ${sourceLabel(m)})`).join('; ');
     }
+    const reviewLabel = o => o.association_quarantined ? 'RUBIES link excluded' :
+      (o.method_disputed ? 'Compiled zspec type disputed' : '—');
     const rows = [
       ['Object', objectDisplayLabel(a), objectDisplayLabel(b)],
+      ...(a.association_quarantined || b.association_quarantined || a.method_disputed || b.method_disputed
+          ? [['Verification',reviewLabel(a),reviewLabel(b)]] : []),
       ['Catalogue sources', objectCatalogueSources(a), objectCatalogueSources(b)],
       ['Master ID', a.id, b.id],
       ['Field', a.field_group, b.field_group],
@@ -4711,9 +6399,9 @@ function raWrapNote(){
       ['Retained z range (all retained)', fmtRange(spA), fmtRange(spB)],
       ['n retained z (all retained)', spA.n, spB.n],
       ['Retained measurements', fmtMeasList(msA), fmtMeasList(msB)],
-      ['z disagreement', a.z_disagree ? 'yes' : 'no', b.z_disagree ? 'yes' : 'no'],
+      ['historical z flag', a.z_disagree ? 'yes' : 'no', b.z_disagree ? 'yes' : 'no'],
       ['id review', a.id_review ? 'yes' : 'no', b.id_review ? 'yes' : 'no'],
-      ['Lineage', a.evidence_lineage_role||'—', b.evidence_lineage_role||'—'],
+      ['Lineage', roleLabel(a.evidence_lineage_role)||'—', roleLabel(b.evidence_lineage_role)||'—'],
       ['Native IDs', (a.native_identities||[]).map(n=>n.source_id+':'+n.native_id).join('; ')||'—',
         (b.native_identities||[]).map(n=>n.source_id+':'+n.native_id).join('; ')||'—'],
     ];
@@ -4735,7 +6423,7 @@ function raWrapNote(){
     {title:'How small is that on the sky?', view:'postage', mode:'lab', text:'At full celestial scale the surveyed positions are postage stamps. Blank sky usually means not in this census.'},
     {title:'One object, several estimates', view:'river', mode:'lab', text:'Redshift River shows multiple retained published z measurements per master — not a preferred redshift and not a time series.'},
     {title:'Where do estimates disagree?', view:'disagree', mode:'insight', text:'Disagreement anatomy structures conflict among retained published estimates without choosing a winner.'},
-    {title:'Does recurrence mean independent confirmation?', view:'lineage', mode:'insight', text:'Same rock or echo? Multi-catalogue presence is often restatement; independent recurrence is rare in this freeze.'},
+    {title:'Does recurrence mean independent confirmation?', view:'lineage', mode:'insight', text:'Three historical recurrence flags remain. None establishes independent observations.'},
     {title:'What does Dibble preserve?', view:'anchors', mode:'insight', text:'Spectroscopic anchors and dossiers keep provenance visible. Dibble points; the original source provides; the researcher verifies.'},
   ];
   if (typeof STATE.presentStep !== 'number') STATE.presentStep = 0;
@@ -4945,7 +6633,7 @@ function raWrapNote(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — research environment shell ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — research environment shell ===== */
 (function v07(){
   document.body.classList.add('v07');
 
@@ -4989,7 +6677,7 @@ function raWrapNote(){
       label: 'Provenance & Identity',
       tabs: [
         {id:'overlap', label:'Catalogue overlap'},
-        {id:'lineage', label:'Independent vs restated'},
+        {id:'lineage', label:'Catalogue recurrence'},
         {id:'mismatch', label:'Native IDs / mismatches'},
         {id:'bibcode', label:'Source papers & literature'},
         {id:'uncertainty', label:'What Dibble can tell me'},
@@ -5297,8 +6985,8 @@ function raWrapNote(){
       canvas.appendChild(card);
     }
     const why = [];
-    if (o.z_disagree) why.push('z disagreement');
-    if (o.independent_recurrence) why.push('independent recurrence');
+    if (o.z_disagree) why.push('historical z flag');
+    if (o.independent_recurrence) why.push('historical recurrence · independence unverified');
     if (o.id_review) why.push('identity review');
     const cardSpan = (typeof displaySpan==='function') ? displaySpan(o) : null;
     if (cardSpan && cardSpan.n >= 2) why.push(cardSpan.n + ' retained z estimates; display span ' + cardSpan.span);
@@ -5360,6 +7048,7 @@ function raWrapNote(){
       : '<li>None listed</li>';
     const panel = STATE.objectPanel || 'overview';
     d.innerHTML = `
+      ${reviewNotice(o)}
       <div class="obj-tabs">
         ${['overview','redshift','identity','literature','related','research'].map(p =>
           `<button type="button" class="${panel===p?'active':''}" data-op="${p}">${p}</button>`).join('')}
@@ -5373,7 +7062,7 @@ function raWrapNote(){
         <span class="k">Field</span><span class="v">${esc(o.field_group||'')}</span>
         <span class="k">RA / Dec</span><span class="v">${Number(o.ra).toFixed(5)} / ${Number(o.dec).toFixed(5)}</span>
         <span class="k">Claims</span><span class="v">${o.n_claims||0}</span>
-        <span class="k">Flags</span><span class="v"><span title="${escAttr(labelTip('z-dis'))}">z-dis ${o.z_disagree?'yes':'no'}</span> · <span title="${escAttr(labelTip('id-rev'))}">id-review ${o.id_review?'yes':'no'}</span> · indep ${o.independent_recurrence?'yes':'no'}</span>
+        <span class="k">Flags</span><span class="v"><span title="${escAttr(labelTip('z-dis'))}">historical z flag ${o.z_disagree?'yes':'no'}</span> · <span title="${escAttr(labelTip('id-rev'))}">id-review ${o.id_review?'yes':'no'}</span> · indep ${o.independent_recurrence?'yes':'no'}</span>
         <span class="k">Retained z</span><span class="v">${(typeof displaySpan==='function'?displaySpan(o).n:(o.n_z||0))} published estimates</span>
         <span class="k">Display span</span><span class="v">${(typeof displaySpan==='function'?(displaySpan(o).lo+' → '+displaySpan(o).hi+' ('+displaySpan(o).span+')'):'—')}</span></div>
         <p style="font-size:12px;color:var(--muted)">Overview only — open Redshift / Identity tabs for full retained values and native IDs.</p>`;
@@ -5386,7 +7075,7 @@ function raWrapNote(){
       body.innerHTML = `
         <p style="font-size:12px">Original source IDs remain literal (never rewritten).</p>
         ${natives}
-        <p style="font-size:12px;margin-top:8px">Lineage: ${esc(o.evidence_lineage_role||'—')} · mismatch class: ${esc(o.native_mismatch_class||'—')}</p>`;
+        <p style="font-size:12px;margin-top:8px">Lineage: ${esc(roleLabel(o.evidence_lineage_role)||'—')} · mismatch class: ${esc(o.native_mismatch_class||'—')}</p>`;
     } else if (panel === 'literature') {
       body.innerHTML = `<p style="font-size:12px">Bibcodes as supplied in the freeze:</p><ul>${bibs}</ul>`;
     } else if (panel === 'related') {
@@ -5516,7 +7205,7 @@ function raWrapNote(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — interaction consistency ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — interaction consistency ===== */
 (function v071(){
   const INV = {
     master_objects: 1207, claims: 1954, S: 39, P: 996, L: 172,
@@ -5826,7 +7515,7 @@ function raWrapNote(){
 
   // Regression assert
   if (typeof AUDIT !== 'undefined') {
-    const bad = Object.entries(INV).filter(([k,v]) => AUDIT[k] !== undefined && AUDIT[k] !== v);
+    const bad = Object.entries(INV).filter(([k,v]) => RC10.audit[k] !== undefined && RC10.audit[k] !== v);
     if (bad.length) console.error('V071 REGRESSION', bad);
     else console.info('V071 science freeze verified', INV);
   }
@@ -5834,7 +7523,7 @@ function raWrapNote(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — controlled usability polish ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — controlled usability polish ===== */
 (function v071RC2(){
   const INV = {
     master_objects: 1207, claims: 1954, S: 39, P: 996, L: 172,
@@ -5860,7 +7549,7 @@ function raWrapNote(){
       pill.className = 'pill ok integrity-pill';
       brand.appendChild(pill);
     }
-    const actual = (typeof AUDIT !== 'undefined') ? AUDIT : {};
+    const actual = RC10.audit;
     const pass = Object.entries(INV).every(([k,v]) => actual[k] === undefined || actual[k] === v);
     pill.id = 'auditPill';
     pill.className = 'pill ' + (pass ? 'ok' : '') + ' integrity-pill';
@@ -5925,7 +7614,7 @@ function raWrapNote(){
         ['anchors','Objects with spectroscopic support']
       ]],
       ['Provenance & Identity', [
-        ['overlap','Catalogue overlap'],['lineage','Independent vs restated'],
+        ['overlap','Catalogue overlap'],['lineage','Catalogue recurrence'],
         ['mismatch','Native IDs / mismatches'],['bibcode','Literature'],
         ['uncertainty','What Dibble can tell me'],['about','About']
       ]],
@@ -6162,12 +7851,12 @@ function raWrapNote(){
     const target = document.getElementById('aboutInner') || el;
     target.innerHTML = `
       <h2 style="margin-top:0">Dibble Atlas</h2>
-      <p><strong>Version 0.7.2 RC10</strong> — evaluation release candidate.</p>
+      <p><strong>Version 0.7.2 RC10.2</strong> — evaluation release candidate.</p>
       <p>Conceived and directed by <strong>M. Niemira</strong>.
       Scientific architecture, catalogue-integration methodology and interface design developed through an AI-assisted research and development process.</p>
       <p>© 2026 M. Niemira. This release candidate is provided for evaluation. Dibble’s own code is released under the MIT licence (see LICENSE). Catalogues and published values keep their source licences.</p>
       <p><strong>Suggested citation</strong><br/>
-      Niemira, M. (2026). <em>Dibble Atlas</em>, version 0.7.2 RC10.</p>
+      Niemira, M. (2026). <em>Dibble Atlas</em>, version 0.7.2 RC10.2.</p>
       <p style="font-size:13px;color:var(--muted)">Dibble incorporates and references published astronomical data and literature produced by their respective authors and institutions.
       Those underlying sources remain separately attributed and are not claimed as original Dibble research.
       AI systems are tools in the development process; they are not legal authors or scientific data sources.</p>
@@ -6181,7 +7870,7 @@ function raWrapNote(){
       The name nods to Officer Dibble from the animated series <em>Top Cat</em> — a light-hearted reminder that the hard tools remain available downstream.</p>
       <h3>Science freeze</h3>
       <p>This build embeds a frozen pilot census: <strong>1,207 master objects</strong> and <strong>2,439 catalogue redshifts</strong>, plus <strong>126 published-paper values</strong> shown beside them.
-      Evidence classes: S&nbsp;39 · P&nbsp;996 · L&nbsp;172. The freeze check still verifies the original 2,439.</p>
+      Evidence classes: S&nbsp;39 · P&nbsp;996 · L&nbsp;172. The original counts are preserved. Active comparisons use 2,435 catalogue entries and 124 transcriptions.</p>
       <h3>About the data</h3>
       <p>For 420 objects where Perger cites Akins et al. (arXiv:2406.10341, since published as Akins et al. 2025, ApJ, 991, 37), the Perger zphot corresponds to the 84th percentile of Akins's quasar-fit redshift (B_zQSO / z_qso_u68), to two decimals.</p>
       <p style="font-size:12px;color:var(--muted)">Agreement among published estimates is evidence about consistency, not proof of correctness.</p>
@@ -6223,7 +7912,7 @@ function raWrapNote(){
 
   // Regression
   if (typeof AUDIT !== 'undefined') {
-    const bad = Object.entries(INV).filter(([k,v]) => AUDIT[k] !== undefined && AUDIT[k] !== v);
+    const bad = Object.entries(INV).filter(([k,v]) => RC10.audit[k] !== undefined && RC10.audit[k] !== v);
     if (bad.length) console.error('RC2 REGRESSION', bad);
     else console.info('RC2 science freeze verified');
   }
@@ -6232,7 +7921,7 @@ function raWrapNote(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — singular Home + state ownership ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — singular Home + state ownership ===== */
 (function v071RC4(){
   const INV = {
     master_objects: 1207, claims: 1954, S: 39, P: 996, L: 172,
@@ -6288,11 +7977,7 @@ function raWrapNote(){
     const el = document.getElementById('v-home');
     if (!el) return;
     const ws = filtersActive() ? workingCount() : 0;
-    const A = (typeof AUDIT !== 'undefined' && AUDIT) ? AUDIT : {
-      master_objects: 1207, parsed_redshift_measurements: 2439,
-      z_disagreements: 268, S: 39, independent_recurrence: 5,
-      identity_review: 350
-    };
+    const A = AUDIT;
     // Field-group count for Survey islands card (display only)
     let nFields = 6;
     try {
@@ -6301,10 +7986,11 @@ function raWrapNote(){
       }))].length || 6;
     } catch (e) {}
     const nAkins = 434;
-    const nMismatch = 172;
+    const nMismatch = A.native_id_mismatch_masters;
 
     el.innerHTML =
       '<div class="launcher home-launcher" data-canonical-home="rc5">' +
+      '<div class="scope-banner" id="verificationNotice" role="note"><strong>Verification in progress.</strong> Some catalogue associations and measurement attributions are under review. Two RUBIES links are excluded from comparisons. Seventeen disputed or unverified measurement types are excluded from spectroscopy selections. Original entries are preserved.</div>' +
       '<div class="launcher-hero">' +
       '<h1>Welcome to Dibble</h1>' +
       '<p>A provenance-preserving atlas of published Little Red Dot claims. ' +
@@ -6325,12 +8011,12 @@ function raWrapNote(){
       '<span class="door-blurb">See where the current census lies on the sky — and how tiny the surveyed windows really are.</span></button>' +
       '<button type="button" class="door tone-lab" data-go="zspace" data-sec="redshift" data-mode="lab">' +
       '<span class="door-kicker">Redshift &amp; Evidence</span><span class="door-title">Explore in 3D z-space</span>' +
-      '<span class="door-num">2,439 + 126</span>' +
-      '<span class="door-blurb">2,439 catalogue redshifts + 126 published-paper values. Sky position with redshift as height.</span></button>' +
+      '<span class="door-num">2,435 + 124</span>' +
+      '<span class="door-blurb">Active entries only. Sky position with redshift as height.</span></button>' +
       '<button type="button" class="door tone-insight" data-go="disagree" data-sec="redshift" data-mode="insight">' +
-      '<span class="door-kicker">Redshift &amp; Evidence</span><span class="door-title">Why do redshifts disagree?</span>' +
+      '<span class="door-kicker">Redshift &amp; Evidence</span><span class="door-title">Historical disagreement flags</span>' +
       '<span class="door-num">' + Number(A.z_disagreements).toLocaleString() + '</span>' +
-      '<span class="door-blurb">Objects where retained published redshift estimates conflict under frozen rules.</span></button>' +
+      '<span class="door-blurb">Recorded RC10 disagreement flags after excluding quarantined links.</span></button>' +
       '<button type="button" class="door tone-insight" data-go="anchors" data-sec="redshift" data-mode="insight">' +
       '<span class="door-kicker">Redshift &amp; Evidence</span><span class="door-title">Spectroscopic Anchor Room</span>' +
       '<span class="door-num">' + Number(A.S).toLocaleString() + '</span>' +
@@ -6338,7 +8024,7 @@ function raWrapNote(){
       '<button type="button" class="door tone-insight" data-go="lineage" data-sec="provenance" data-mode="insight">' +
       '<span class="door-kicker">Provenance &amp; Identity</span><span class="door-title">Same rock or echo?</span>' +
       '<span class="door-num">' + Number(A.independent_recurrence).toLocaleString() + '</span>' +
-      '<span class="door-blurb">Independent recurrence under frozen rules — restatement is not automatic extra evidence.</span></button>' +
+      '<span class="door-blurb">Historical recurrence · independence unverified — restatement is not automatic extra evidence.</span></button>' +
       '<button type="button" class="door tone-lab" data-go="islands" data-sec="explore" data-mode="lab">' +
       '<span class="door-kicker">Explore</span><span class="door-title">Survey islands</span>' +
       '<span class="door-num">' + Number(nFields).toLocaleString() + '</span>' +
@@ -6577,7 +8263,7 @@ window.navigateHome = function(){
 
 
 
-/* ===== Dibble Atlas v0.7.2 RC10 — Find object + object landing + a11y ===== */
+/* ===== Dibble Atlas v0.7.2 RC10.2 — Find object + object landing + a11y ===== */
 (function v072RC8(){
   window.dibbleShowCanvasView = function(viewId){
     document.querySelectorAll('.canvas > div').forEach(function(d){
@@ -6588,7 +8274,7 @@ window.navigateHome = function(){
     var el = document.getElementById(id);
     if (el) el.classList.add('active');
   };
-  const APP_VERSION = 'v0.7.2 RC10';
+  const APP_VERSION = 'v0.7.2 RC10.2';
   const PROV_ENGINE = 'v0.7.3-provenance-R1';
 
   function norm(s){
@@ -6615,6 +8301,7 @@ window.navigateHome = function(){
   }
 
   window.dibbleFindObjects = function(query){
+    if(!normId(query))return [];
     const q = norm(query);
     if (!q) return [];
     const tokens = q.split(/\s+/).filter(Boolean);
@@ -6626,7 +8313,13 @@ window.navigateHome = function(){
       const bibs = String(o.bibcodes||'').split(/[,\s]+/).map(norm).filter(Boolean);
       const displayLabel = objectDisplayLabel(o);
       const labels = [norm(displayLabel), norm(o.human_label), norm(o.id)];
-      const allExact = natives.concat(claims, bibs, labels);
+      const aliases=retainedMeasurementsFor(o).flatMap(m=>{
+        const r=riverRow(m),a=fieldNote(m);
+        return [r?.paper_id,r?.pubver,a?.note,m.source==='akins2025'?'2025ApJ...991...37A':'',
+          a?.status==='table supported'?a.evidence.match(/ ID ([^ ]+)/)?.[1]:'',
+          a?.note==='2023arXiv230607320L'?'2025ApJ...978...92L':''].filter(Boolean).map(norm);
+      });
+      const allExact = natives.concat(claims, bibs, labels,aliases);
       const qid = normId(q);
       if (allExact.includes(q) || labels.some(label => normId(label) === qid)
           || natives.some(n => normId(n) === qid)
@@ -6704,7 +8397,7 @@ window.navigateHome = function(){
         const bits = [m.display || m.source, m.bibcode, String(m.z_text || m.z), m.error_text, m.kind, m.paper_table_or_page, m.object_id_in_paper, 'Value transcribed from the published article.'];
         return bits.filter(Boolean).map(esc).join(' · ');
       }
-      return esc(String(m.z)) + ' (' + esc(m.label||m.kind||'z') + ', ' + esc(catalogueSourceLabel(m.source)||'') + ')';
+      return esc(String(m.z)) + ' (' + esc(m.method_disputed?'zspec · disputed type':m.label||m.kind||'z') + ', ' + esc(catalogueSourceLabel(m.source)||'') + ')';
     }).join('<br/>') || '—';
     const spanNow = (typeof displaySpan === 'function') ? displaySpan(o) : null;
     const aliases = [o.human_label].concat((o.native_identities||[]).map(n => n.native_id)).filter(Boolean);
@@ -6715,7 +8408,7 @@ window.navigateHome = function(){
     }).join('<br/>');
 
     el.innerHTML = '<div class="object-landing" data-object-landing="1">' +
-      '<h1>' + esc(displayLabel) + '</h1>' +
+      '<h1>' + esc(displayLabel) + '</h1>' + reviewNotice(o) +
       '<div class="obj-sub">Master ID <code>' + esc(o.id) + '</code> · Field ' + esc(o.field_group||'—') +
       ' · Evidence <strong>' + esc(o.ev_code||'') + '</strong></div>' +
       '<div class="obj-actions">' +
@@ -6724,6 +8417,7 @@ window.navigateHome = function(){
       '<button type="button" data-oa="bib">Source papers &amp; literature</button>' +
       '<button type="button" data-oa="related">Related objects</button>' +
       '<button type="button" data-oa="tray">Save to tray</button>' +
+      '<button type="button" data-oa="csv">Object CSV</button>' +
       '<button type="button" data-oa="copy">Cite / copy reference</button>' +
       '<button type="button" data-oa="seta">Set as A</button>' +
       '<button type="button" data-oa="setb">Set as B</button>' +
@@ -6736,16 +8430,16 @@ window.navigateHome = function(){
       '<div class="obj-card"><h3>Native IDs &amp; claims</h3><div class="val">' + natives + '</div></div>' +
       '<div class="obj-card"><h3>Retained published redshifts</h3><div class="val">' + meas +
         (spanNow ? '<br/>Display span ' + esc(spanNow.lo) + ' → ' + esc(spanNow.hi) + ' (' + esc(spanNow.span) + ')' : '') + '</div></div>' +
-      '<div class="obj-card"><h3>SOURCE PAPER(S) IN THIS FREEZE</h3>' +
-      '<p style="font-size:12px;color:var(--muted);margin:0 0 6px;line-height:1.4">This is the source paper recorded on the catalogue claim from which Dibble carried this object or value into the frozen census. It is not a complete bibliography for the object.</p>' +
+      '<div class="obj-card"><h3>CATALOGUE CLAIM REFERENCES</h3>' +
+      '<p style="font-size:12px;color:var(--muted);margin:0 0 6px;line-height:1.4">A catalogue claim can cite a different work from a measurement note. See Cite for the individual entries. It is not a complete bibliography for the object.</p>' +
       '<div class="val">' + (window.dibbleFormatSourcePapersHtml ? window.dibbleFormatSourcePapersHtml(o.bibcodes) : (window.dibbleFormatBibcodesHtml?window.dibbleFormatBibcodesHtml(o.bibcodes):esc(o.bibcodes||'—'))) + '</div>' +
       (window.dibbleAdsNoteHtml?window.dibbleAdsNoteHtml():'') +
       (window.dibbleAdsSearchBlockHtml?window.dibbleAdsSearchBlockHtml(o):'') +
       '</div>' +
       '<div class="obj-card"><h3>Flags</h3><div class="val">' +
-        (o.z_disagree ? 'Redshift disagreement<br/>' : '') +
+        (o.z_disagree ? 'Historical RC10 z flag<br/>' : '') +
         (o.id_review ? 'Identity review<br/>' : '') +
-        (o.independent_recurrence ? 'Independent recurrence<br/>' : '') +
+        (o.independent_recurrence ? 'Historical recurrence · independence unverified<br/>' : '') +
         (o.registry_singleton ? 'Registry singleton<br/>' : '') +
         (o.native_id_mismatch ? 'Native-ID mismatch<br/>' : '') +
         (!(o.z_disagree||o.id_review||o.independent_recurrence||o.registry_singleton||o.native_id_mismatch) ? '—' : '') +
@@ -6760,7 +8454,7 @@ window.navigateHome = function(){
       btn.onclick = () => {
         const a = btn.dataset.oa;
         if (a === 'river') { STATE.selectedId=o.id; STATE.focusObject=true; STATE.section='redshift'; STATE.view='river'; STATE.mode='lab'; if (typeof pushHistory==='function') pushHistory('river','Measurements · River'); if (typeof sync==='function') sync(); if (window.dibbleFocusRiver) window.dibbleFocusRiver(o); }
-        else if (a === 'lineage') { STATE.selectedId=o.id; STATE.focusObject=true; STATE.section='provenance'; STATE.view='lineage'; STATE.mode='insight'; if (typeof pushHistory==='function') pushHistory('lineage','Independent vs restated'); if (typeof sync==='function') sync(); if (window.dibbleFocusLineage) window.dibbleFocusLineage(o); }
+        else if (a === 'lineage') { STATE.selectedId=o.id; STATE.focusObject=true; STATE.section='provenance'; STATE.view='lineage'; STATE.mode='insight'; if (typeof pushHistory==='function') pushHistory('lineage','Catalogue recurrence'); if (typeof sync==='function') sync(); if (window.dibbleFocusLineage) window.dibbleFocusLineage(o); }
         else if (a === 'bib') { STATE.selectedId=o.id; STATE.focusObject=true; STATE.section='provenance'; STATE.view='bibcode'; STATE.mode='insight'; if (typeof pushHistory==='function') pushHistory('bibcode','Source papers & literature'); if (typeof sync==='function') sync(); if (window.dibbleFocusBib) window.dibbleFocusBib(o); }
         else if (a === 'related') { STATE.selectedId=o.id; STATE.focusObject=true; STATE.section='research'; STATE.view='related'; STATE.mode='workbench'; if (typeof pushHistory==='function') pushHistory('related','Related'); if (typeof sync==='function') sync(); }
         else if (a === 'tray') {
@@ -6774,8 +8468,9 @@ window.navigateHome = function(){
           if (typeof updateTrayBadge === 'function') updateTrayBadge();
           else if (window.dibbleUpdateTrayBadge) window.dibbleUpdateTrayBadge();
         }
+        else if (a === 'csv') downloadSelection('object',o);
         else if (a === 'copy') {
-          const ref = objectDisplayLabel(o) + ' | ' + o.id + ' | RA ' + o.ra + ' Dec ' + o.dec + ' | ' + (o.bibcodes||'');
+          const ref=window.dibbleBuildCitation({object:o,view:'object'}).text;
           if (navigator.clipboard) navigator.clipboard.writeText(ref);
           else prompt('Copy reference', ref);
         }
@@ -6800,6 +8495,21 @@ window.navigateHome = function(){
     if (!input || !box) return;
     const q = input.value.trim();
     if (!q) { box.innerHTML = '<div class="fo-zero">Type a native ID, master ID, claim ID, bibcode or alias, then press Enter.</div>'; return; }
+    // A quarantined alias must never auto-open its former counterpart.
+    const isolated = [...REVIEW.held].filter(([id,h])=>{
+      const t = normId(q), native = normId(h.claim.native_id);
+      return [native,native.replace('egs',''),native.slice(-5),normId(h.claim.claim_id),
+        normId(h.claim.origin_reference_raw)].includes(t);
+    });
+    if (isolated.length) {
+      box.innerHTML = isolated.map(([id,h])=>reviewNotice(OBJECT_BY_ID.get(id),true) +
+        '<button type="button" class="fo-hit" data-review-id="'+esc(id)+'">Inspect separate '+esc(h.pos.ceers)+' record</button>').join('');
+      box.querySelectorAll('[data-review-id]').forEach(b=>b.onclick=()=>{
+        closeFind();
+        window.dibbleRenderObjectLanding(OBJECT_BY_ID.get(b.dataset.reviewId));
+      });
+      return;
+    }
     const hits = window.dibbleFindObjects(q);
     if (!hits.length) {
       box.innerHTML = '<div class="fo-zero">No objects in this frozen census match <strong>' + esc(q) + '</strong>. Try a native ID (e.g. J0148-4214), a master id (obj_…), a claim id, or a bibcode.</div>';
@@ -6927,7 +8637,7 @@ window.navigateHome = function(){
     const label = esc(objectDisplayLabel(o));
     return '<div class="object-focus-banner" data-focus-object="'+esc(o.id)+'">' +
       '<strong>Focused object:</strong> '+label+' <code style="font-size:12px">'+esc(o.id)+'</code><br/>' +
-      'Showing '+esc(kind)+' for this object only. The Working Set is unchanged.' +
+      'Showing '+esc(kind)+' for this object only. The Working Set is unchanged.' + reviewNotice(o) +
       '<div class="actions"><button type="button" data-focus-clear="1">View all in this room</button>' +
       '<button type="button" data-focus-landing="1">Back to object card</button></div></div>';
   }
@@ -6968,13 +8678,13 @@ window.navigateHome = function(){
       const traces = [];
       if (lineX.length) traces.push({type:'scatter', mode:'lines', x:lineX, y:lineY, line:{color:'#94a3b8',width:2}, hoverinfo:'skip', showlegend:false});
       const byId = {}; byId[o.id] = o;
-      traces.push(dibbleRiverMarkerTrace(zs, zs.map(()=>0), byId));
+      addRiverTraces(traces,zs,zs.map(()=>0),byId);
       const rangeBit = sp.n ? (' · ' + sp.lo + '–' + sp.hi + ((sp.lo !== sp.loExact || sp.hi !== sp.hiExact) ? ' (exact ' + sp.loExact + '–' + sp.hiExact + ')' : '')) : '';
       Plotly.newPlot(plotHost, traces, {
         paper_bgcolor:'#070b14', plot_bgcolor:'#070b14',
         margin:{t:36,r:30,b:64,l:180}, height:520,
         xaxis:{title:'Published redshift z', color:'#c5d0e6', gridcolor:'#1e2a40', zeroline:false},
-        yaxis:{tickvals:[0], ticktext:[ objectDisplayLabel(o).slice(0,40) ], color:'#e8eef8', range:[-1.55,0.35], gridcolor:'#1e2a40'},
+        yaxis:{tickvals:[0], ticktext:[ objectDisplayLabel(o).slice(0,40) ], color:'#e8eef8', range:[-0.72,0.72], gridcolor:'#1e2a40'},
         title:{text: objectDisplayLabel(o)+' · '+zs.length+' retained estimate(s)'+rangeBit, font:{size:13, color:'#e8eef8'}},
         hoverlabel:{bgcolor:'#fffaf3',bordercolor:'#1c140f',font:{color:'#1c140f',size:13},align:'left'},
         showlegend:false
@@ -6993,13 +8703,13 @@ window.navigateHome = function(){
     ).join('') || '<tr><td colspan="4">No native-identity rows on this master</td></tr>';
     const lineageRole = o.evidence_lineage_role || o.lineage_role || (o.independent_recurrence ? 'independent_recurrence' :
       (o.registry_singleton ? 'registry_singleton' : (o.id_review ? 'identity_review' : 'standard')));
-    el.innerHTML = focusBanner(o, 'provenance & identity') +
+    el.innerHTML = focusBanner(o, 'provenance & identity') + reviewNotice(o) +
       '<div class="object-landing" style="max-width:900px;margin:0">' +
       '<div class="obj-grid">' +
       '<div class="obj-card"><h3 title="'+escAttr(labelTip('master'))+'">Master</h3><div class="val"><code>'+esc(o.id)+'</code><br/>'+esc(objectDisplayLabel(o))+'</div></div>' +
       '<div class="obj-card"><h3>Evidence class</h3><div class="val"><strong>'+esc(o.ev_code||'')+'</strong> — '+esc(o.ev_label||'')+'</div></div>' +
-      '<div class="obj-card"><h3>Lineage role</h3><div class="val">'+esc(String(lineageRole))+'<br/>' +
-        (o.independent_recurrence ? 'Independent recurrence flag: yes' : 'Independent recurrence flag: no') + '<br/>' +
+      '<div class="obj-card"><h3>Lineage role</h3><div class="val">'+esc(roleLabel(lineageRole))+'<br/>' +
+        (o.independent_recurrence ? 'Historical recurrence flag: yes' : 'Historical recurrence flag: no') + '<br/>' +
         (o.id_review ? 'Identity review: yes' : 'Identity review: no') + '</div></div>' +
       '<div class="obj-card"><h3>Sources in freeze</h3><div class="val">'+esc(o.sources||'—')+'</div></div>' +
       '</div>' +
@@ -7021,7 +8731,7 @@ window.navigateHome = function(){
       const n = (typeof BIB !== 'undefined' && BIB[b]) ? BIB[b].length : '—';
       return '<tr><td>'+(window.dibbleAdsLink?window.dibbleAdsLink(b):esc(b))+'</td><td>'+esc(String(n))+' masters in freeze</td></tr>';
     }).join('') || '<tr><td colspan="2">No bibcodes recorded on this master in the freeze</td></tr>';
-    el.innerHTML = focusBanner(o, 'source papers & literature') +
+    el.innerHTML = focusBanner(o, 'source papers & literature') + reviewNotice(o) +
       '<div class="object-landing" style="max-width:900px;margin:0">' +
       '<p><strong>'+esc(objectDisplayLabel(o))+'</strong> · Catalogues: '+esc(objectCatalogueSources(o))+'</p>' +
       '<table class="data"><thead><tr><th>Bibcode</th><th>In this census</th></tr></thead><tbody>'+rows+'</tbody></table>' +
@@ -7062,7 +8772,7 @@ window.navigateHome = function(){
 
 
   // ========== RC7: layout, theme, sort, citation ==========
-  window.DIBBLE_APP_VERSION = 'v0.7.2 RC10';
+  window.DIBBLE_APP_VERSION = 'v0.7.2 RC10.2';
   window.DIBBLE_PROVENANCE_ENGINE = 'v0.7.3-provenance-R1';
 
   window.dibblePlotlyTheme = function(extra){
@@ -7210,7 +8920,16 @@ window.navigateHome = function(){
   // Citation helper
   window.dibbleBuildCitation = function(opts){
     opts = opts || {};
-    const o = opts.object || (STATE.selectedId ? OBJECTS.find(x => x.id === STATE.selectedId) : null);
+    const mode=opts.view || STATE.view;
+    if(!opts.object && (mode==='compare'||mode==='tray')){
+      const list=mode==='tray'?selectionRows('tray'):[STATE.compareA,STATE.compareB].map(id=>OBJECT_BY_ID.get(id)).filter(Boolean);
+      const cites=list.map(object=>window.dibbleBuildCitation({object,view:mode}));
+      const bibs=[...new Set(cites.flatMap(c=>c.bibs))], nl=String.fromCharCode(10);
+      const sourceText=cites.map(c=>c.sourceText).join(nl+nl)||'No members selected.';
+      const reproText=(cites[0]?.reproText||'Dibble Atlas RC10.2').split(nl).filter(s=>!s.startsWith('Selected object:')&&!s.startsWith('Recorded bibcodes:')).join(nl)+nl+'Cited records '+list.map(t=>t.id).join(', ');
+      return {sourceText,reproText,bibs,bibcodes:bibs.join(nl),text:sourceText+nl+reproText,object:null};
+    }
+    const o = opts.object || (STATE.selectedId && !opts.contextOnly ? OBJECTS.find(x => x.id === STATE.selectedId) : null);
     const when = new Date().toISOString().slice(0,10);
     const view = opts.view || STATE.view || 'unknown';
     const filters = [];
@@ -7276,6 +8995,9 @@ window.navigateHome = function(){
     if (o) {
       sourceLines.push('Object label: ' + objectDisplayLabel(o));
       sourceLines.push('Master ID: ' + o.id);
+      if(identityText(o))sourceLines.push(identityText(o));
+      if (o.association_quarantined) sourceLines.push('RUBIES association quarantined. Only the Kocevski record is shown.');
+      if (o.method_disputed) sourceLines.push('Compiled zspec type disputed or unverified. Excluded from spectroscopy selections.');
       const ms = retainedMeasurementsFor(o);
       if (ms.length) {
         sourceLines.push('Retained measurements (' + ms.length + '):');
@@ -7296,7 +9018,11 @@ window.navigateHome = function(){
             reporting = formatPaperRef(m.source, m.bibcode || '');
           }
           let underlying = '';
-          if (rr && (rr.upaper || rr.under)) {
+          const override=fieldNote(m);
+          if(override){
+            bibSet.add(override.note);
+            if(override.note==='2023arXiv230607320L')bibSet.add('2025ApJ...978...92L');
+          } else if (rr && (rr.upaper || rr.under)) {
             if (rr.under) bibSet.add(rr.under);
             if (rr.upaper && CAT_PAPERS[rr.upaper]) bibSet.add(CAT_PAPERS[rr.upaper].bibcode);
             underlying = formatPaperRef(rr.upaper, rr.under);
@@ -7306,7 +9032,10 @@ window.navigateHome = function(){
           }
           let line = '  - ' + valStr + (kindBits ? ' [' + kindBits + ']' : '') + ' — reported by ' + reporting;
           if (underlying) line += '; underlying reference cited by reporting paper: ' + underlying;
-          sourceLines.push(line);
+          if(override)line+=' · '+noteText(override);
+          if(rr)line+=' · ID '+rr.native+' · '+(rr.table||riverColumn(m.source,m.label).column)+
+            (rr.lo && rr.hi?' · P16–P84 ['+rr.lo+', '+rr.hi+']':'');
+          sourceLines.push(line+' · '+statistic(m));
         });
       }
       const bibs = [...bibSet];
@@ -7320,18 +9049,24 @@ window.navigateHome = function(){
       }
       sourceLines.push('Cite the reporting paper for each value and distinguish any underlying reference it cites.');
     } else {
-      sourceLines.push('No object selected — view-level context only.');
+      sourceLines.push('View-level context only. Use the working-set CSV for individual entries or Cite on the object page.');
       sourceLines.push('View: ' + view);
     }
 
     const bibs = [...bibSet];
     const reproLines = [];
     reproLines.push('Dibble Atlas reproducibility note');
-    reproLines.push('Application / UI: v0.7.2 RC10');
+    reproLines.push('Application / UI: v0.7.2 RC10.2 · local revision of 2616f7d4429e5920b1701c43d6a72730b3ae61b7');
+    reproLines.push('Comparison set excludes two RUBIES links. Spectroscopic selections exclude 17 disputed or unverified types.');
     reproLines.push('Frozen provenance engine/rules: v0.7.3-provenance-R1');
     reproLines.push('Freeze / snapshot: ' + freeze);
     reproLines.push('Access date: ' + when);
     reproLines.push('View: ' + view);
+    if(view==='river')reproLines.push('River controls (overview only) '+document.getElementById('riverFacet').value+' max '+document.getElementById('riverMax').value);
+    if(view==='zspace')reproLines.push('3D spec only '+document.getElementById('z3dSpec').checked+' historical flags only '+document.getElementById('z3dDis').checked);
+    if(view==='compare')reproLines.push('A/B '+[STATE.compareA,STATE.compareB].join(' / '));
+    if(view==='tray')reproLines.push('Tray members '+selectionRows('tray').map(o=>o.id).join(', '));
+    reproLines.push('Object citations include all active entries for each cited record. View filters may hide some entries.');
     if (ws !== '') reproLines.push('Working Set size: ' + ws + ' of ' + OBJECTS.length);
     if (filters.length) reproLines.push('Active filters: ' + filters.join('; '));
     else reproLines.push('Active filters: none');
@@ -7449,8 +9184,13 @@ window.navigateHome = function(){
     b.id = 'btnCiteView';
     b.title = 'Citation & provenance for current view / selection';
     b.textContent = 'Cite';
-    b.onclick = () => window.dibbleOpenCitationDialog({view: STATE.view});
+    b.onclick = () => window.dibbleOpenCitationDialog({view: STATE.view,contextOnly:!(STATE.focusObject || ['object','dossier'].includes(STATE.view))});
     host.insertBefore(b, exit);
+    const csv=document.createElement('button');
+    csv.id='activeCSV';csv.type='button';csv.className='iconbtn';csv.textContent='CSV';
+    csv.title='Export all active measurement rows for the filtered working set, before plot limits';
+    csv.onclick=()=>downloadSelection('working');
+    host.insertBefore(csv,exit);
   }
   ensureCiteViewBtn();
   wireCiteButtons();
@@ -7474,10 +9214,10 @@ window.navigateHome = function(){
     };
   }
 
-  console.info('v0.7.2 RC10 tray+literature+cite ready');
+  console.info('v0.7.2 RC10.2 tray+literature+cite ready');
 
   wireFind();
-  console.info('v0.7.2 RC10 tray+literature+cite + SVG sky', APP_VERSION, PROV_ENGINE);
+  console.info('v0.7.2 RC10.2 tray+literature+cite + SVG sky', APP_VERSION, PROV_ENGINE);
 })();
 
 </script>
@@ -7497,10 +9237,10 @@ window.navigateHome = function(){
       btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
     });
   }
-  console.info('v0.7.2 RC10 ready');
+  console.info('v0.7.2 RC10.2 ready');
 })();
 </script>
-<script src="assets/dibble-polish.js"></script>
+<script src="assets/dibble-polish.js?v=rc10.2"></script>
 </body>
 </html>
 

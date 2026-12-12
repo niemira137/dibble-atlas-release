@@ -1,14 +1,16 @@
 # Data sources
 
-Dibble Atlas rearranges published catalogue rows so each redshift keeps the paper that asserted it. Dibble's own code is released under the MIT licence (see LICENSE). The catalogues and published values keep their own licences (e.g. CC BY 4.0) as listed. That choice does not change the licence of these tables. The authors of the papers have not endorsed this workbench.
+Dibble Atlas preserves published catalogue entries and their recorded references. Some measurement-level attributions remain under review. Dibble's own code is released under the MIT licence (see LICENSE). The catalogues and published values keep their own licences (e.g. CC BY 4.0) as listed. That choice does not change the licence of these tables. The authors of the papers have not endorsed this workbench.
 
-Modified: yes. Native IDs are kept verbatim. Competing redshifts are kept. Nothing is averaged, and no preferred redshift is assigned.
+Modified: yes. Native IDs follow the stored RC10 fields. Verify formatting against the original table. Competing redshifts are kept. Nothing is averaged, and no preferred redshift is assigned.
+
+Article notices and dataset terms have separate scopes. Verification of the exact CDS dataset conditions, journal supplements and individual transcriptions is incomplete. Record the acquisition query, version, date and applicable terms before redistributing.
 
 ## Editions
 
 Open `index.html` for the full build (1,207 objects, including Kocevski and Perger).
 
-## Kokorev et al. 2024 — cleared
+## Kokorev et al. 2024 — Zenodo v1.1
 
 Kokorev, V., Caputi, K. I., Greene, J. E., et al. 2024, ApJ, 968, 38. DOI [10.3847/1538-4357/ad4265](https://doi.org/10.3847/1538-4357/ad4265). Data DOI [10.5281/zenodo.10820724](https://doi.org/10.5281/zenodo.10820724), version 1.1, file `lrd_table_v1.1.fits`.
 
@@ -18,7 +20,7 @@ Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (Crossref, 9 
 
 Check against the RC10 freeze: all 260 identifiers match. Every RC10 `z_phot` is within 0.000005 of the FITS value (the freeze had rounded it). Percentile bounds in the atlas are the FITS 16th and 84th percentiles and were not in the RC10 measurement list. Modified: yes. Not endorsed by the authors.
 
-## Akins et al. 2025 — cleared for Table 1
+## Akins et al. 2025 — Table 1
 
 Akins, H. B., Casey, C. M., Lambrides, E., et al. 2025, ApJ, 991, 37. DOI [10.3847/1538-4357/ade984](https://doi.org/10.3847/1538-4357/ade984). Machine-readable Table 1, DOI [10.3847/1538-4357/ade984/data2](https://doi.org/10.3847/1538-4357/ade984/data2), revision 4, file `apjade984t1_mrt.txt`. The arXiv bibcode recorded in RC10 is 2024arXiv240610341A.
 
@@ -55,21 +57,25 @@ Article: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compiled tab
 - Kocevski MRT as above. All 341 RC10 Kocevski redshifts match `zbest` in that file.
 - A fresh VizieR copy of J/A+A/693/L2 (9 Dec 2026) has 420 rows citing the Akins preprint `2024arXiv240610341A`, published as Akins et al. 2025, ApJ, 991, 37. All 420 correspond to Akins `B_zQSO` (`z_qso_u68`) to two decimals.
 
-## Rules that are computed, and the flag that is not
+## RC10 input statistics
+
+The counts below document the embedded RC10 input. [RC10.2 verification rules](DATA-METHODS.md) exclude two links from comparisons. The active set has 745 paired records, of which 363 have a match and 382 differ at compilation precision. For 168 Kocevski pairs, 163 match and five differ. The active set contains 395 squares, 363 diamonds and 208 triangles across all catalogues. These count markers separately from records.
 
 The display span is the difference between the highest and lowest retained redshifts. A span of 0.5 or more is a descriptive threshold in raw redshift units.
 
 Using the catalogue-only values, 378 objects reach the 0.5 threshold. Including the published-paper transcriptions brings that count to 380. The separate frozen RC10 flag `z_disagree` is set for 268 objects and is retained unchanged. COSMOS-Web 788646 spans 2.76 and its frozen flag is unset.
 
-In the River, a compilation row draws an open diamond when a primary best-fit value on the same object, rounded half-up to the number of decimal places the compilation prints, equals the compilation value, an open square when it differs at that precision, and an open triangle when there is no paired primary value. That marks 363 of the 747 paired objects as diamonds and 384 as squares. Being listed again is not by itself a match. A match to an Akins percentile bound is shown as a hover note and does not draw a diamond.
+In RC10, 363 of 747 paired records have a central-value match at the stored compilation precision, and 384 do not. The original 970 compilation markers comprise 363 diamonds, 399 squares and 208 triangles. RC10.2 retains 745 pairs (363 matching, 382 differing) and 966 compilation markers (363 diamonds, 395 squares, 208 triangles). A record can have two compilation values. All 199 paired Kokorev photometric matches require rounding.
 
-At this precision the paired set of 747 is 363 objects the same (open diamond: 164 exact + 199 rounded) and 384 that differ (open square): Akins 1 same and 377 differ, Kokorev 199 same, Kocevski 163 same and 7 differ. An exact-token comparison on the current values gives 164 same and 583 differ.
+## Published measurement notes
+
+See [Labbé Table 2](https://doi.org/10.3847/1538-4357/ad3551), [Wang Table 1](https://doi.org/10.3847/2041-8213/ad55f7), [Barro Table 1](https://doi.org/10.3847/1538-4357/ad167e) and [Pérez-González Figure 2](https://doi.org/10.3847/1538-4357/ad38bb). The review status is specific to a field. A figure can substantiate a numerical match without resolving version history.
 
 ## Published values transcribed beside the freeze
 
-`sources/upstream/upstream_final.csv` has 140 rows and 14 columns: `perger_name`, `ra_deg`, `dec_deg`, `perger_zspec`, `perger_zphot`, `cited_bibcode`, `perger_notes`, `published_value`, `published_value_error`, `value_type_spec_or_phot`, `paper_table_or_page`, `object_id_in_paper`, `original_source_bibcode`, and `published_version_bibcode`. Each row matched exactly one existing object on the Perger name plus right ascension and declination (largest coordinate difference 3.6e-8 degrees). No row was guessed. The 13 rows with a blank `published_value` are Labbé et al. 2023, Nature, 616, 266, bibcode `2023Natur.616..266L`. Those rows add no redshift.
+`sources/upstream/upstream_final.csv` has 140 rows and 14 columns: `perger_name`, `ra_deg`, `dec_deg`, `perger_zspec`, `perger_zphot`, `cited_bibcode`, `perger_notes`, `published_value`, `published_value_error`, `value_type_spec_or_phot`, `paper_table_or_page`, `object_id_in_paper`, `original_source_bibcode`, and `published_version_bibcode`. Each row matched one RC10 entry on the Perger name and recorded coordinates. That internal check cannot establish correspondence with the original paper coordinates. The two RUBIES links are quarantined. The 13 rows with a blank `published_value` are Labbé et al. 2023, Nature, 616, 266, bibcode `2023Natur.616..266L`. Those rows add no redshift.
 
-Furtak et al. 2024, Nature, 628, 57 (`Abell2744-QSO1`) is cited and linked only: `sources/upstream/upstream_final.csv` contains `7.0451 ± 0.0005`, and the Atlas does not incorporate that value as a measurement. The other 126 rows are new redshift entries. They do not replace Perger, Akins, Kokorev, Kocevski, or any other stored value. The source label is `Published: <paper>`. Each entry in the CSV records the Perger identifier, coordinates, Perger redshifts and VizieR notes (`perger_notes`), the printed published value, the printed uncertainty text (with a numeric reading in the app when it is a plain number or `+x/-y`), spec or phot, the cited bibcode, the page or table, the object id in the paper, the original-source bibcode, and the published-version bibcode.
+Furtak et al. 2024, Nature, 628, 57 (`Abell2744-QSO1`) is cited in the credits and excluded from the measurement set. The source file `sources/upstream/upstream_final.csv` contains `7.0451 ± 0.0005`, and the Atlas does not incorporate that value as a measurement. The other 126 rows are new redshift entries. They do not replace Perger, Akins, Kokorev, Kocevski, or any other stored value. The source label is `Published: <paper>`. Each entry in the CSV records the Perger identifier, coordinates, Perger redshifts and VizieR notes (`perger_notes`), the printed published value, the printed uncertainty text (with a numeric reading in the app when it is a plain number or `+x/-y`), spec or phot, the cited bibcode, the page or table, the object id in the paper, the original-source bibcode, and the published-version bibcode.
 
 Value transcribed from the published article, cited. Licence is stated only where it is already known.
 
@@ -97,4 +103,4 @@ Where a published value and a Perger value differ, both stay. Neither is marked 
 
 ## What was not done
 
-No preferred redshift. No average. Uncertain identity links stay flagged with the RC10 link status. Five objects carry the recorded label `independent_recurrence`; three of those also have `id_status` review. The label is shown as a recorded census mark, with that caveat, not as a new decision.
+No redshift is preferred or averaged. Five original records retain the historical recurrence flag in the archived data. Three remain in the active recurrence view.
